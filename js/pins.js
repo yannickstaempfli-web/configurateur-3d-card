@@ -24,6 +24,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function initPins(container) {
   layer = container;
   R.frameHooks.push(update);
+  document.addEventListener('pointerdown', closeCovers);   // clic ailleurs : commandes des volets refermées
   on('state', refresh); on('select', refresh); on('live', refresh); on('present', refresh);
   on('tool', refresh); on('roof', refresh);   // toit affiché : pastilles des lumières et des volets masquées (elles seraient posées sur les tuiles)
   onHass(() => { refresh(); });
@@ -69,15 +70,25 @@ let current = [];
 const COVER_TXT = { open: 'Ouvert', closed: 'Fermé', opening: 'Ouverture…', closing: 'Fermeture…', stopped: 'Arrêté', unavailable: 'Indisponible' };
 const ALARM_ICON = { disarmed: 'mdi:shield-off-outline', triggered: 'mdi:bell-ring' };
 let cvMsg = null;
+const closeCovers = () => { for (const x of els.values()) if (x.classList.contains('open')) { x.classList.remove('open'); x.style.zIndex = ''; } };
+// dessin du volet : cadre de fenêtre, tablier descendu de la part fermée (0 = ouvert, 1 = fermé)
+function shutterIcon(f) {
+  const h = Math.round(Math.max(0, Math.min(1, f)) * 14 * 10) / 10, sl = [];
+  for (let y = 5 + 2.3; y < 5 + h - 0.5; y += 2.3) sl.push(`<rect x="5" y="${y.toFixed(1)}" width="14" height="0.7" fill="rgba(0,0,0,.45)"/>`);
+  return `<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" fill="rgba(170,205,235,.35)" stroke="currentColor" stroke-width="1.6"/><path d="M12 4.8V19.2M4.8 12H19.2" stroke="currentColor" stroke-width="1" opacity=".6"/>${h > 0 ? `<rect x="4.8" y="4.8" width="14.4" height="${h}" fill="currentColor"/>` + sl.join('') : ''}</svg>`;
+}
 
 function make(en) {
   const e = document.createElement('div');
   if (en.kind === 'cover') {
+    // volet : petite pastille ronde sans texte (dessin de la fenêtre, volet descendu à sa position réelle) ;
+    // un clic ouvre les commandes ↓ ■ ↑ et l'état, un second clic (ou un clic ailleurs) les referme ; appui long = fiche Home Assistant
     e.className = 'pin cv';
-    e.innerHTML = '<div class="cvp"><div class="cvb" data-s="close_cover" title="Fermer le volet"></div><div class="cvb" data-s="stop_cover" title="Arrêter le volet"></div><div class="cvb" data-s="open_cover" title="Ouvrir le volet"></div></div><div class="cvl"></div>';
+    e.innerHTML = '<span class="g"></span><div class="cvpop"><div class="cvp"><div class="cvb" data-s="close_cover" title="Fermer le volet"></div><div class="cvb" data-s="stop_cover" title="Arrêter le volet"></div><div class="cvb" data-s="open_cover" title="Ouvrir le volet"></div></div><div class="cvl"></div></div>';
     const [a, b, c] = e.querySelectorAll('.cvb'); a.innerHTML = svg('mdi:arrow-down'); b.innerHTML = svg('mdi:stop'); c.innerHTML = svg('mdi:arrow-up');
+    const pop = e.querySelector('.cvpop');
+    pop.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     e.querySelectorAll('.cvb').forEach((x) => {
-      x.addEventListener('pointerdown', (ev) => ev.stopPropagation());
       x.addEventListener('click', (ev) => {
         ev.stopPropagation(); const s = x.dataset.s;
         call('cover', s, { entity_id: en.ent }); x.classList.add('sent'); setTimeout(() => x.classList.remove('sent'), 600);
@@ -85,7 +96,14 @@ function make(en) {
       });
     });
     e.querySelector('.cvl').addEventListener('click', (ev) => { ev.stopPropagation(); moreInfo(en.ent); });
-    e.querySelector('.cvl').addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    let timer = 0, long = false;
+    e.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); long = false; clearTimeout(timer); timer = setTimeout(() => { long = true; moreInfo(en.ent); }, 500); });
+    e.addEventListener('pointerleave', () => clearTimeout(timer));
+    e.addEventListener('pointerup', (ev) => {
+      ev.stopPropagation(); clearTimeout(timer); if (long) return;
+      const was = e.classList.contains('open'); closeCovers(); if (!was) { e.classList.add('open'); e.style.zIndex = 5; }
+    });
+    e.addEventListener('contextmenu', (ev) => ev.preventDefault());
   } else {
     e.className = 'pin'; e.innerHTML = '<span class="g"></span><span class="t"></span>';
     bind(e, en.key);
@@ -109,8 +127,12 @@ export function refresh() {
     e._en = en;
     if (en.kind === 'cover') {
       const s = st ? st.state : 'unavailable', pos = st && st.attributes && st.attributes.current_position, btn = e.querySelectorAll('.cvb');
+      const open = typeof pos === 'number' ? pos / 100 : s === 'open' || s === 'opening' ? 1 : 0, ik = s + '|' + open;
+      if (e.dataset.ik !== ik) { e.dataset.ik = ik; e.querySelector('.g').innerHTML = shutterIcon(1 - open); }
       btn[0].classList.toggle('mv', s === 'closing'); btn[2].classList.toggle('mv', s === 'opening');
+      e.classList.toggle('mv', s === 'opening' || s === 'closing'); e.classList.toggle('off', !st && hasHA());
       e.querySelector('.cvl').textContent = cvMsg && cvMsg.k === en.key && Date.now() - cvMsg.t < 2500 ? cvMsg.x : (COVER_TXT[s] || s) + (typeof pos === 'number' ? ' · ' + pos + ' %' : '');
+      e.title = 'Volet · ' + (nameOf(en.ent) || en.ent) + ' · ' + (COVER_TXT[s] || s) + (typeof pos === 'number' ? ' ' + pos + ' %' : '');
       e.classList.toggle('hidden', !(settings.live || settings.present));
       continue;
     }
