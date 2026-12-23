@@ -714,10 +714,11 @@ function fixture(type) {
     K.add(sp, { fade: { mat: spm, max: 0.9 } });
   };
 }
+const KFIELD = { k: 'k', l: 'Température de couleur', min: 2200, max: 6500, step: 100, def: 3000, unit: 'K' };
 const LFIELDS = [{ k: 'pw', l: 'Puissance', min: 0.3, max: 2.5, step: 0.05, def: 1, unit: 'x' }, { k: 'dist', l: 'Portée', min: 2, max: 14, step: 0.5, def: 7.5, unit: 'm' }];
 const TFIELD = { k: 'tilt', l: 'Inclinaison', min: 0, max: 80, step: 1, def: 35, unit: '°' };
 const lx = { fin: null, lock: false, anim: 'Allumer / éteindre' };
-reg('plafonnier', 'Éclairage', 'Plafonnier', 0.28, 0.28, 0.03, 39, [], fixture('plafonnier'), { ...lx, elev: 2.26, fields: LFIELDS });
+reg('plafonnier', 'Éclairage', 'Plafonnier', 0.28, 0.28, 0.03, 39, [], fixture('plafonnier'), { ...lx, elev: 2.26, fields: [...LFIELDS, KFIELD] });
 // teinte perçue d'une LED selon sa température de couleur (l'œil s'adapte : 4000 K paraît blanc neutre, 2700 K jaune, 6500 K bleuté)
 const KT = [[2200, [255, 184, 110]], [2700, [255, 205, 145]], [3000, [255, 214, 165]], [3500, [255, 228, 194]], [4000, [255, 240, 220]], [5000, [255, 252, 246]], [6500, [232, 240, 255]]];
 function kelvin(k) {
@@ -728,7 +729,7 @@ function kelvin(k) {
 reg('spot', 'Éclairage', 'Spot encastré', 0.12, 0.12, 0.02, 12, [], fixture('spot'), { ...lx, elev: 2.26, fields: [...LFIELDS, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 36, unit: '°' }, { k: 'k', l: 'Température de couleur', min: 2200, max: 6500, step: 100, def: 3000, unit: 'K' }] });
 reg('reglette', 'Éclairage', 'Réglette LED', 1.2, 0.08, 0.04, 29, [], fixture('reglette'), { ...lx, elev: 2.24, fields: LFIELDS });
 reg('applique', 'Éclairage', 'Applique murale', 0.12, 0.12, 0.2, 35, [], fixture('applique'), { ...lx, elev: 1.9, fields: [...LFIELDS, TFIELD] });
-reg('projecteur', 'Éclairage', 'Projecteur', 0.14, 0.26, 0.14, 45, [], fixture('projecteur'), { ...lx, elev: 2.3, fields: [...LFIELDS, { ...TFIELD, def: 40 }, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 40, unit: '°' }] });
+reg('projecteur', 'Éclairage', 'Projecteur', 0.14, 0.26, 0.14, 45, [], fixture('projecteur'), { ...lx, elev: 2.3, fields: [...LFIELDS, { ...TFIELD, def: 40 }, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 40, unit: '°' }, { ...KFIELD, def: 6000 }] });
 reg('potelet', 'Éclairage', 'Potelet extérieur', 0.14, 0.14, 0.62, 59, [], fixture('potelet'), { ...lx, fields: LFIELDS });
 reg('suspension', 'Éclairage', 'Suspension', 0.44, 0.44, 0.2, 59, [['Abat-jour', '#f1ead8']], fixture('suspension'), { ...lx, elev: 1.85, fields: LFIELDS });
 
