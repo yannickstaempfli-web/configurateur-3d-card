@@ -657,13 +657,13 @@ function glowTexture() {
   return glowTex;
 }
 const LUX = 4; // les intensités d'origine (three r147) sont à multiplier pour le rendu physique actuel
-// d'après la carte plan-3d : spot = projecteur à cône (sinon lumière ponctuelle), i = intensité, a = demi-angle, pen = pénombre, sh = ombres portées (pas de fuite de lumière à travers les murs)
+// d'après la carte plan-3d : spot = projecteur à cône (sinon lumière ponctuelle), i = intensité, a = demi-angle, pen = pénombre, sh = ombres portées (pas de fuite de lumière à travers les murs) : toutes les sources en projettent
 const LP = {
-  spot: { spot: 1, i: 3, a: 0.62, pen: 0.8, size: 0.7, sh: 0 }, reglette: { spot: 1, i: 2.6, a: 1.15, pen: 1, size: 1.2, sh: 0 }, plafonnier: { spot: 0, i: 1.5, size: 0.9, sh: 1 },
+  spot: { spot: 1, i: 3, a: 0.62, pen: 0.8, size: 0.7, sh: 1 }, reglette: { spot: 1, i: 2.6, a: 1.15, pen: 1, size: 1.2, sh: 1 }, plafonnier: { spot: 0, i: 1.5, size: 0.9, sh: 1 },
   applique: { spot: 1, i: 1.8, a: 1.2, pen: 0.75, size: 0.9, sh: 1 }, projecteur: { spot: 1, i: 2.6, a: 0.7, pen: 0.6, size: 0.9, sh: 1 }, potelet: { spot: 0, i: 1, size: 0.7, sh: 1 },
   suspension: { spot: 0, i: 1.6, size: 0.9, sh: 1 },
-  lampe: { spot: 0, i: 1.0, size: 0.8, sh: 0 }, lustre: { spot: 0, i: 1.8, size: 1.1, sh: 1 }, rail: { spot: 1, i: 2.8, a: 0.6, pen: 0.8, size: 0.7, sh: 0 },
-  lanterne: { spot: 0, i: 1.3, size: 0.9, sh: 1 }, liseuse: { spot: 1, i: 1.4, a: 0.8, pen: 0.8, size: 0.6, sh: 0 }, arc: { spot: 0, i: 1.7, size: 1.0, sh: 1 },
+  lampe: { spot: 0, i: 1.0, size: 0.8, sh: 1 }, lustre: { spot: 0, i: 1.8, size: 1.1, sh: 1 }, rail: { spot: 1, i: 2.8, a: 0.6, pen: 0.8, size: 0.7, sh: 1 },
+  lanterne: { spot: 0, i: 1.3, size: 0.9, sh: 1 }, liseuse: { spot: 1, i: 1.4, a: 0.8, pen: 0.8, size: 0.6, sh: 1 }, arc: { spot: 0, i: 1.7, size: 1.0, sh: 1 },
 };
 const SMALL = Math.min(screen.width, screen.height) < 700;
 function fixture(type) {
