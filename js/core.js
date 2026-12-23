@@ -883,7 +883,7 @@ export function applySun() {
   if (R.fog) R.fog.color.copy(cA.set('#1a2436')).lerp(cB.set('#ffffff'), L.t).multiply(cB.set('#e4ecf3'));
   if (R.sky) R.sky.material.color.copy(cA.set('#1a2436')).lerp(cB.set('#ffffff'), L.t).lerp(cB.setRGB(1, 0.75, 0.6), 0.3 * L.tw);
   if (R.scene.background && R.scene.background.isColor) R.scene.background.copy(cA.set('#0b1220')).lerp(cB.set('#dde6ee'), L.t).lerp(cB.setRGB(1, 0.62, 0.42), 0.25 * L.tw);
-  R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set(settings.present && settings.roof ? '#76885a' : '#e7ecef'), L.t);
+  R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set(settings.present && settings.roof ? '#869a62' : '#e7ecef'), L.t);
   if (settings.present && !sm.force && R.weather) weatherTint(R.weather, L);
   outdoorLight(p, a, L);
   R.grid.material.opacity = 0.12 + 0.78 * L.t; R.sunInfo = { el: p.el, az: p.az, night: L.t < 0.35, t: L.t };
@@ -901,7 +901,8 @@ function outdoorLight(p, a, L) {
   updateSky(dir, c, fog); R.psky.visible = true; R.sky.visible = false;
   const b = structBounds(); if (b) R.psky.position.set((b.minx + b.maxx) / 2, 0, (b.minz + b.maxz) / 2);
   R.scene.environment = skyEnvironment(R.renderer, dir, c, fog);
-  R.scene.environmentIntensity = 0.32 + 0.1 * c; R.hemi.intensity *= 0.45;   // l'ambiance vient surtout du ciel
+  // l'ambiance vient surtout du ciel ; par temps couvert, la lumière diffuse reste forte (ciel blanc lumineux), elle n'est pas celle d'un crépuscule
+  R.scene.environmentIntensity = 0.38 + 0.55 * c; R.hemi.intensity *= 0.5 + 0.95 * c;
 }
 function weatherTint(w, L) {
   const c = Math.max(w.c || 0, w.fog || 0); if (!c) return;
@@ -910,7 +911,7 @@ function weatherTint(w, L) {
   const grey = cB.set(w.fog ? '#c3c8cc' : '#9ea5ac').multiplyScalar(0.18 + 0.82 * L.t);
   if (R.sky) R.sky.material.color.lerp(grey, 0.85 * c);
   if (R.fog) R.fog.color.lerp(grey, 0.9 * c);
-  R.renderer.toneMappingExposure *= 1 - 0.1 * c;
+  R.renderer.toneMappingExposure *= 1 + 0.08 * c;
 }
 function setLightGain(k) { if (LG.k === k) return; LG.k = k; for (const a of anims.values()) applyParts(a.parts, a.cur); }
 let sunTimer = 0;
