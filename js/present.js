@@ -1,6 +1,6 @@
 // Vue maison (publiée ou aperçu) : barre en bas à gauche (Auto / Jour / Soir, Soleil, 3D libre, murs, Configurer) et boussole, comme dans la carte plan-3d.
 // Panneau « Soleil » : heure et date simulées (curseur, lecture), retour au direct, orientation du plan par rapport au nord.
-import { reelAvailable, setReel } from './reel.js';
+import { reelAvailable, reelNeedsPhoto, setReel } from './reel.js';
 import { settings, S, R, V, on, setForce, setFree, setSun, project, updateCutaway, setPresent, commit, setHD, viewSh, resetView, setupCam, setPhoto, isPhoto, photoImage, setRoof, hasRoof } from './core.js';
 import { setHdWanted } from './post.js';
 import { svg } from './mdi.js';
@@ -56,7 +56,8 @@ function sync() {
   bar.querySelector('[data-c=hd]').classList.toggle('act', !!settings.hd);
   const rf = bar.querySelector('[data-c=roof]'); rf.hidden = !hasRoof(); rf.classList.toggle('act', !!settings.roof);
   // vue réelle : la photo remplace la 3D, les boutons de cadrage et de rendu n'ont plus d'objet
-  const rl = bar.querySelector('[data-c=reel]'); rl.hidden = !reelAvailable(); rl.classList.toggle('act', !!settings.reel);
+  const rl = bar.querySelector('[data-c=reel]'); rl.hidden = !reelAvailable() || (reelNeedsPhoto() && !isAdmin()); rl.classList.toggle('act', !!settings.reel);
+  rl.title = reelNeedsPhoto() ? 'Vue réelle : choisir la photo de la maison (envoyée dans Home Assistant)' : 'Vue réelle : la photo de la maison, avec volets, lumières et météo en direct';
   for (const k of ['free', 'walls', 'center', 'hd', 'roof', 'photo']) { const x = bar.querySelector(`[data-c=${k}]`); if (settings.reel) x.hidden = true; else if (k !== 'roof') x.hidden = false; }
   if (!settings.reel) rf.hidden = !hasRoof();
   const c = bar.querySelector('[data-c=cfg]'); c.hidden = !(settings.readonly && isAdmin() && !settings.cfg); c.classList.toggle('act', settings.cfg);

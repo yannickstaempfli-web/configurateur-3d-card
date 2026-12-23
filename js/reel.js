@@ -3,7 +3,7 @@
 // brouillard, ciel couvert, et les pastilles, à leur place sur la photo.
 // Option YAML de la carte (jamais dans le plan) :
 //   reel:
-//     src: /local/maison.jpg            # ou une image en data:…
+//     src: /local/maison.jpg            # ou une image en data:… ; absente : bouton « Réel » → choix de la photo, envoyée dans Home Assistant
 //     w: 1438                            # taille de la photo en pixels
 //     h: 672
 //     cam: [x, y, z, lacet, tangage, roulis, f]   # appareil : position (m, repère du plan), angles en degrés (ordre YXZ), focale en pixels
@@ -14,7 +14,7 @@
 // (3) halos des lampes, pluie et neige ajoutés par-dessus, cachés par la maison là où il le faut.
 import * as THREE from 'three';
 import { R, S, settings, invalidate, on, emit, setRoof, hasRoof, setupCam, updateCutaway, wallPoint } from './core.js';
-import { stateOf, onHass, levelOf } from './ha.js';
+import { stateOf, onHass, levelOf, hass, currentDashboard } from './ha.js';
 
 let C = null, img = null, ready = false, comp = null, ctx = null, tex = null, quad = null, qscene = null, qcam = null, gcan = null, gctx = null, gtex = null, gscene = null;
 let mulMat = null, depthMat = null, bgSphere = null, bgScene = null, prevRoof = null, sig = '';
@@ -22,16 +22,48 @@ export const reelAvailable = () => !!C;
 export const reelOn = () => !!settings.reel;
 
 export function initReel(cfg) {
-  if (!cfg || !cfg.src || !Array.isArray(cfg.cam)) return;
-  C = { w: +cfg.w || 1438, h: +cfg.h || 672, cam: cfg.cam.map(Number), windows: Array.isArray(cfg.windows) ? cfg.windows : [] };
-  img = new Image(); img.crossOrigin = 'anonymous';
-  img.onload = () => { ready = true; C.w = img.naturalWidth || C.w; C.h = img.naturalHeight || C.h; build(); if (settings.reel) { setupCam(); invalidate(); } emit('reel'); };
-  img.src = cfg.src;
+  if (!cfg || !Array.isArray(cfg.cam)) return;
+  // w, h : taille de référence de la photo (les coins des fenêtres et la focale y sont exprimés) ; l'image peut être plus grande ou plus petite
+  C = { w: +cfg.w || 1438, h: +cfg.h || 672, cam: cfg.cam.map(Number), windows: Array.isArray(cfg.windows) ? cfg.windows : [], src: cfg.src || '' };
   R.reelAspect = C.h / C.w;
+  if (C.src) loadImg(C.src);
   onHass(() => { if (settings.reel) { if (compose()) invalidate(false); } });
+}
+function loadImg(src) {
+  img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => { ready = true; if (!comp) build(); else compose(true); if (settings.reel) { setupCam(); invalidate(); } emit('reel'); };
+  img.src = src;
+}
+export const reelNeedsPhoto = () => !!C && !C.src;
+// photo absente de la configuration : l'administrateur la choisit une fois, elle est envoyée dans Home Assistant (images importées)
+// et son adresse est enregistrée dans la carte du tableau de bord (jamais dans le plan)
+export function pickPhoto() {
+  const h = hass(); if (!h || !h.fetchWithAuth) { alert('Home Assistant non connecté'); return; }
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f), sc = Math.min(1, 2000 / bmp.width), cv = document.createElement('canvas');
+      cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88)), fd = new FormData(); fd.append('file', blob, 'maison-reelle.jpg');
+      const res = await h.fetchWithAuth('/api/image/upload', { method: 'POST', body: fd }); if (!res.ok) throw new Error('envoi refusé (' + res.status + ')');
+      const j = await res.json(), url = '/api/image/serve/' + j.id + '/original';
+      await saveSrc(url); C.src = url; loadImg(url); setReel(true);
+    } catch (e) { alert('Photo non enregistrée : ' + ((e && e.message) || e)); }
+  };
+  inp.click();
+}
+async function saveSrc(url) {
+  const h = hass(), dash = currentDashboard(), q = { type: 'lovelace/config', ...(dash ? { url_path: dash } : {}), force: true };
+  const cfg = await h.callWS(q); let n = 0;
+  const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.type === 'custom:configurateur-3d-card' && o.reel && Array.isArray(o.reel.cam)) { o.reel.src = url; n++; } Object.values(o).forEach(walk); } };
+  walk(cfg.views || []);
+  if (!n) throw new Error('carte avec « reel » introuvable dans ce tableau de bord');
+  await h.callWS({ type: 'lovelace/config/save', ...(dash ? { url_path: dash } : {}), config: cfg });
 }
 export function setReel(on) {
   if (!C) return;
+  if (on && !C.src) { pickPhoto(); return; }
   settings.reel = !!on;
   // la 3D sert de maquette invisible : toit en place et murs entiers (pas de coupe côté caméra)
   if (on) { prevRoof = { roof: settings.roof, walls: settings.wallMode }; if (hasRoof() && !settings.roof) setRoof(true); settings.wallMode = 'haut'; updateCutaway(); }
@@ -124,7 +156,8 @@ function closedOf(ent) {
 // barreaux : pixels sombres de la photo dans la fenêtre (le reste transparent), découpés une fois
 function barsOf(q) {
   const x = Math.floor(Math.min(...q.map((p) => p[0]))), y = Math.floor(Math.min(...q.map((p) => p[1]))), w = Math.ceil(Math.max(...q.map((p) => p[0]))) - x, h = Math.ceil(Math.max(...q.map((p) => p[1]))) - y;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, x, y, w, h, 0, 0, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), sx = img.naturalWidth / C.w, sy = img.naturalHeight / C.h;
+  g.drawImage(img, x * sx, y * sy, w * sx, h * sy, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h), a = d.data;
   for (let i = 0; i < a.length; i += 4) { const L = 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]; a[i + 3] = L < 55 ? 255 : L < 75 ? Math.round((75 - L) * 12.75) : 0; }
   g.putImageData(d, 0, 0); return { c, x, y };
@@ -191,7 +224,6 @@ function draw() {
     if (!o.visible) return;
     if (o === R.grid || o === R.grid5 || o === R.ui || o === R.sky || o === R.psky) { hidden.push(o); o.visible = false; return; }
     if (o.isSprite || o.isPoints || o.isLineSegments) { glow.push(o); o.visible = false; return; }
-    if (o.isMesh && !Array.isArray(o.material) && o.material.transparent) { hidden.push(o); o.visible = false; }   // vitrages : la lumière des pièces passe
   });
   if (night > 0.03) {
     // éclairage du soir : photo × (ambiance nocturne uniforme + lumière des lampes calculée sur la 3D en blanc). L'ambiance est la même
