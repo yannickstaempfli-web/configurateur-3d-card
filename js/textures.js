@@ -274,7 +274,7 @@ GEN.tile4 = GEN.tile(4); GEN.tile2 = GEN.tile(2); GEN.tile1 = GEN.tile(1);
 // taille réelle (m) couverte par un motif
 export const TEX_SIZE = {
   parquet: [2, 1], tile4: [1, 1], tile2: [1, 1], tile1: [1, 1], concrete: [1, 1], carpet: [0.5, 0.5], marble: [1.2, 1.2],
-  tuile: [0.8, 1.05], stone: [1.2, 1.2], checker: [1, 1], crepi: [1, 1], brique: [0.88, 0.975], lambris: [0.5, 0.5], metro: [0.4, 0.4], bois: [0.6, 0.6], lames: [0.16, 0.32], gravel: [1.5, 1.5],
+  tuile: [0.8, 1.05], stone: [1.2, 1.2], checker: [1, 1], crepi: [1, 1], brique: [0.88, 0.975], lambris: [0.5, 0.5], metro: [0.4, 0.4], bois: [0.6, 0.6], lames: [0.16, 0.32], gravel: [2, 2],
   granite: [0.6, 0.6], chevron: [1, 1], plank: [3, 1], hex: [1, 0.866], terrazzo: [1, 1], grass: [1, 1], deck: [3, 0.98], pavers: [1, 1],
 };
 
@@ -282,7 +282,7 @@ for (const [k, o] of Object.entries(SLABS)) TEX_SIZE[k] = slabSize(o);
 // taille d'un carreau / d'une dalle (affichée dans l'éditeur) quand elle est fixe
 export const TILE = { tile4: [0.25, 0.25], tile2: [0.5, 0.5], tile1: [1, 1], checker: [0.25, 0.25], ciment: [0.2, 0.2], zellige: [0.1, 0.1], pavers: [0.25, 0.125] };
 for (const [k, o] of Object.entries(SLABS)) if (o.tw) TILE[k] = [o.tw, o.th];
-TEX_SIZE.tissu = [0.2, 0.2]; TEX_SIZE.laine = [0.4, 0.4]; TEX_SIZE.stone = [2, 2]; TEX_SIZE.stonewall = [1.6, 1.2]; TEX_SIZE.grass = [1.5, 1.5]; TEX_SIZE.ciment = [0.8, 0.8]; TEX_SIZE.zellige = [0.8, 0.8]; TEX_SIZE.tomette = [0.55, 0.476];
+TEX_SIZE.tissu = [0.2, 0.2]; TEX_SIZE.laine = [0.4, 0.4]; TEX_SIZE.stone = [2, 2]; TEX_SIZE.stonewall = [1.6, 1.2]; TEX_SIZE.grass = [3, 3]; TEX_SIZE.ciment = [0.8, 0.8]; TEX_SIZE.zellige = [0.8, 0.8]; TEX_SIZE.tomette = [0.55, 0.476];
 
 // ---- pose des carreaux : « droit » (alignés), « demi » (quinconce ½), « tiers » (quinconce ⅓) ----
 // une variante s'écrit « matière@pose » et se génère à la demande ; « auto » (ou rien) = calepinage d'origine du modèle
@@ -310,7 +310,25 @@ export function getTex(kind) {
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   t.userData = { canvas: c };
+  if (PHOTO[kind]) loadPhoto(kind, t);
   return (cache[kind] = t);
+}
+// textures photo (pelouse, gravier), livrées à côté de la carte (tex__grass.jpg… ou assets/tex/grass.jpg) : elles remplacent la
+// version calculée dès qu'elles sont chargées ; sans elles, la version calculée reste. Teinte neutre : la couleur choisie est multipliée dessus.
+// Pelouse : three.js (MIT) ; gravier : « rockyGround » de BabylonJS/Assets (CC BY 4.0).
+const PHOTO = { grass: 'grass', gravel: 'gravel' }, photoHooks = [];
+export const onPhotoTex = (f) => photoHooks.push(f);
+function loadPhoto(kind, t) {
+  let bases = []; try { bases = (window.__CFG && window.__CFG.models_bases) || []; } catch (e) { /* ignore */ }
+  let i = 0;
+  const next = () => {
+    const b = bases[i++]; if (!b) return;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => { t.image = img; t.userData.photo = true; t.needsUpdate = true; for (const f of photoHooks) f(kind, t); };
+    img.onerror = next;
+    img.src = b.base + (b.flat ? 'tex__' + PHOTO[kind] + '.jpg' : 'tex/' + PHOTO[kind] + '.jpg');
+  };
+  next();
 }
 
 // relief (bump map tirée de la texture elle-même : joints, veinage, alvéoles en creux) ; 0 = surface lisse

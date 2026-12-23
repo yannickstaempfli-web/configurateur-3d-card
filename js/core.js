@@ -1,7 +1,7 @@
 // Cœur : état du plan, scène three.js, rendu des entités, caméra, historique.
 import * as THREE from 'three';
 import { clamp, rad, disposeTree, r2 } from './util.js';
-import { getTex, floorDef, finishDef, TEX_SIZE, texKey, texSize, withBump } from './textures.js';
+import { getTex, floorDef, finishDef, TEX_SIZE, texKey, texSize, withBump, onPhotoTex } from './textures.js';
 import { wallGeometry, cutWallGeometry } from './geom.js';
 import { buildOpening, modelOf, defaultOpening } from './openings.js';
 import { buildItem, defOf, defaultItem } from './catalog.js';
@@ -11,6 +11,7 @@ import { mergeStatic } from './merge.js';
 import { levelOf, stateOf, hasHA } from './ha.js';
 import * as SUN from './sun.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { skyMesh, updateSky, skyEnvironment } from './skyenv.js';
 import { renderHD, hdWanted } from './post.js';
 import { startPhoto, stopPhoto, photoActive, photoFrame, photoProgress, photoPNG } from './photo.js';
 import { buildRoof } from './roof.js';
@@ -108,6 +109,7 @@ let dirty = true, shadowDirty = true, animating = false;
 // shadow = false : changement qui ne touche ni la géométrie ni les lumières (caméra, survol…) → les ombres ne sont pas recalculées
 export const invalidate = (shadow = true) => { dirty = true; if (shadow) shadowDirty = true; };
 
+onPhotoTex((kind, t) => { if (kind === 'grass' && outerTex) { outerTex.image = t.image; outerTex.needsUpdate = true; } invalidate(); });   // texture photo arrivée
 export function initScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });   // pas de preserveDrawingBuffer : la capture lit l'image juste après l'avoir dessinée
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -119,6 +121,7 @@ export function initScene(canvas) {
 
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55; // reflets des métaux (inox, miroir)
+  R.roomEnv = scene.environment;
   const hemi = new THREE.HemisphereLight('#ffffff', '#b8c0c8', 0.95); scene.add(hemi); R.hemi = hemi;
   const sun = new THREE.DirectionalLight('#fffaf3', 2.4); sun.position.set(8, 16, 10); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
@@ -136,6 +139,7 @@ export function initScene(canvas) {
   skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
   const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false }));
   sky.visible = false; sky.renderOrder = -1; scene.add(sky); R.sky = sky;
+  R.psky = skyMesh(scene);   // ciel physique (vue extérieure de jour, js/skyenv.js)
   root.ui = new THREE.Group(); scene.add(root.ui); R.ui = root.ui;
   root.sel = new THREE.Group(); root.ui.add(root.sel);
   root.handles = new THREE.Group(); root.ui.add(root.handles); R.handles = root.handles;
@@ -295,8 +299,14 @@ export function homeView() { const v = S.meta.view || {}; return { az: v.az != n
 export function resetView() { const h = homeView(); V.az = h.az; V.pol = h.pol; settings.free = false; fitView(); emit('free'); }
 export function setFree(on) {
   settings.free = !!on;
+  // 3D libre de la vue maison : vraie perspective (lignes fuyantes, comme une photo) ; retour à la vue fixe : projection d'origine
+  if (settings.present) {
+    if (on && freeOrtho == null) { freeOrtho = settings.camOrtho; if (settings.camOrtho) { V.dist = Math.max(12, V.size * 2.6); settings.camOrtho = false; } }
+    else if (!on && freeOrtho != null) { settings.camOrtho = freeOrtho; freeOrtho = null; }
+  }
   if (!on) resetView(); else { setupCam(); emit('free'); }
 }
+let freeOrtho = null;
 // rayon écran -> sol
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _ndc = new THREE.Vector2();
 export function setRay(cx, cy) {
@@ -846,14 +856,26 @@ export function applySun() {
   if (R.fog) R.fog.color.copy(cA.set('#1a2436')).lerp(cB.set('#ffffff'), L.t).multiply(cB.set('#e4ecf3'));
   if (R.sky) R.sky.material.color.copy(cA.set('#1a2436')).lerp(cB.set('#ffffff'), L.t).lerp(cB.setRGB(1, 0.75, 0.6), 0.3 * L.tw);
   if (R.scene.background && R.scene.background.isColor) R.scene.background.copy(cA.set('#0b1220')).lerp(cB.set('#dde6ee'), L.t).lerp(cB.setRGB(1, 0.62, 0.42), 0.25 * L.tw);
-  R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set(settings.present && settings.roof ? '#7f9a5c' : '#e7ecef'), L.t);
+  R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set(settings.present && settings.roof ? '#76885a' : '#e7ecef'), L.t);
   if (settings.present && !sm.force && R.weather) weatherTint(R.weather, L);
+  outdoorLight(p, a, L);
   R.grid.material.opacity = 0.12 + 0.78 * L.t; R.sunInfo = { el: p.el, az: p.az, night: L.t < 0.35, t: L.t };
   setLightGain(1.35 - 0.35 * L.t);                                              // les luminaires éclairent un peu plus la nuit
   updateLight(); invalidate(); emit('sun');
 }
 const cl01 = (x) => Math.max(0, Math.min(1, x));
 // ciel couvert, pluie, brouillard : soleil voilé (ombres presque effacées), lumière diffuse plus blanche, ciel et brume gris
+// vue extérieure (toit affiché) de jour : ciel physique en fond et lumière d'ambiance tirée de ce ciel et du jardin ; sinon éclairage de studio
+function outdoorLight(p, a, L) {
+  const on = settings.present && settings.roof && hasRoof() && settings.view === '3d' && p.el > -3;
+  if (!on) { R.psky.visible = false; if (R.scene.environment !== R.roomEnv) R.scene.environment = R.roomEnv; return; }
+  const w = (settings.present && !settings.sun.force && R.weather) || {}, c = w.c || 0, fog = w.fog || 0, e = (Math.max(p.el, -2) * Math.PI) / 180;
+  const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
+  updateSky(dir, c, fog); R.psky.visible = true; R.sky.visible = false;
+  const b = structBounds(); if (b) R.psky.position.set((b.minx + b.maxx) / 2, 0, (b.minz + b.maxz) / 2);
+  R.scene.environment = skyEnvironment(R.renderer, dir, c, fog);
+  R.scene.environmentIntensity = 0.32 + 0.1 * c; R.hemi.intensity *= 0.45;   // l'ambiance vient surtout du ciel
+}
 function weatherTint(w, L) {
   const c = Math.max(w.c || 0, w.fog || 0); if (!c) return;
   R.sun.intensity *= 1 - 0.85 * c;

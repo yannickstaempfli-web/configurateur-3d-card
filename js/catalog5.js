@@ -84,4 +84,13 @@ export function registerMaison(reg) {
     for (const x of [-w / 2 + 0.3, w / 2 - 0.3]) K.box(0.1, 0.06, 0.05, dark, x, 0.04, 0, pv);   // galets
     K.add(pv, { slide: [w - 0.1, 0, 0] });
   }, { fin: null, anim: 'Ouvrir / fermer' });
+
+  // ---------- claustra composite : lames horizontales serrées entre deux poteaux alu (panneau de clôture moderne)
+  reg('claustra', 'Extérieur', 'Claustra (panneau à lames horizontales)', 1.8, 0.05, 1.8, 189, [['Lames', '#55595e'], ['Poteaux', '#3d4045']], (g, p, K) => {
+    const { w, h } = p, lm = K.m(p.c1, { r: 0.72, map: 'bois' }), pm = K.m(p.c2 || '#3d4045', { r: 0.45, m: 0.35 });
+    const P = 0.07, n = Math.max(4, Math.round((h - 0.05) / 0.145)), lh = (h - 0.05) / n;
+    for (let i = 0; i < n; i++) K.box(w - P, lh - 0.012, 0.022, lm, 0, 0.03 + (i + 0.5) * lh, 0);
+    for (const sx of [-1, 1]) K.box(P, h + 0.02, P, pm, sx * (w / 2 - P / 2), (h + 0.02) / 2, 0);
+    K.box(w - P, 0.03, 0.03, pm, 0, h - 0.005, 0);   // couvertine
+  }, { fin: null });
 }

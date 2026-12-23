@@ -172,3 +172,8 @@ Penser à reconstruire `dist/` avant chaque version, puis publier une release (w
 ## Licence
 
 MIT
+
+### Crédits des textures photo
+
+* Pelouse (`dist/tex__grass.jpg`) : d'après `grasslight-big.jpg` des exemples de three.js (licence MIT).
+* Gravier (`dist/tex__gravel.jpg`) : d'après `rockyGround_basecolor.png` de [BabylonJS/Assets](https://github.com/BabylonJS/Assets) (CC BY 4.0), teinte neutralisée.

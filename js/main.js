@@ -1,4 +1,4 @@
-import { select, project, initScene, loadSaved, undo, redo, canUndo, canRedo, exportJSON, load, reset, snapshotPNG, frameAll, startModels, S, on, setLive, settings, entOfItem, setPresent, viewAspect, V, setFree, setRoof, setHD, setForce, hasRoof, updateCutaway } from './core.js';
+import { select, project, initScene, loadSaved, undo, redo, canUndo, canRedo, exportJSON, load, reset, snapshotPNG, frameAll, startModels, S, on, setLive, settings, entOfItem, setPresent, viewAspect, V, setFree, setRoof, setHD, setForce, hasRoof, updateCutaway, setupCam } from './core.js';
 import { initTools, setTool } from './tools.js';
 import { initUI, bindHistory, download, toast, openModal, closeModal, openPublish } from './ui.js';
 import { loadSample } from './sample.js';
@@ -62,10 +62,10 @@ function startOptions() {
   if (CFG.free != null && yes(CFG.free)) {
     // 3D libre dès l'ouverture : vue plongeante en perspective qui cadre le terrain (au lieu de la vue de dessus du mode maison)
     const xs = S.walls.flatMap((w) => [w.x1, w.x2]), zs = S.walls.flatMap((w) => [w.z1, w.z2]);
-    if (xs.length) { const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); V.tx = (x0 + x1) / 2; V.tz = (z0 + z1) / 2; const e = Math.max(x1 - x0, z1 - z0); V.dist = Math.max(12, 1.15 * e); V.size = Math.max(5, 0.38 * e); }   // size : caméra orthographique, dist : perspective
+    if (xs.length) { const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); V.tx = (x0 + x1) / 2; V.tz = (z0 + z1) / 2; const e = Math.max(x1 - x0, z1 - z0); V.dist = Math.max(14, 1.3 * e); V.size = Math.max(5, 0.38 * e); }   // size : caméra orthographique, dist : perspective
     V.pol = CFG.pol != null && isFinite(+CFG.pol) ? (+CFG.pol * Math.PI) / 180 : 1.0;   // pol : inclinaison en degrés depuis la verticale
     if (CFG.az != null && isFinite(+CFG.az)) V.az = (+CFG.az * Math.PI) / 180;            // az : côté d'où l'on regarde, en degrés (0 = façade z = max du plan)
-    setFree(true);
+    const keep = { dist: V.dist, tx: V.tx, tz: V.tz }; setFree(true); Object.assign(V, keep); setupCam();   // le cadrage calculé ci-dessus prime
   } else if (CFG.free != null) setFree(false);
   const m = { auto: null, jour: 'day', day: 'day', soir: 'night', nuit: 'night', night: 'night' }[String(CFG.mode || '').toLowerCase()];
   setForce(m !== undefined ? m : settings.sun.force);   // rafraîchit aussi la barre de boutons
