@@ -13,6 +13,7 @@ import * as SUN from './sun.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderHD, hdWanted } from './post.js';
 import { startPhoto, stopPhoto, photoActive, photoFrame, photoProgress, photoPNG } from './photo.js';
+import { buildRoof } from './roof.js';
 
 export const FLOOR_Y = 0.01;
 const KEY = 'plan3d-configurateur-v1';
@@ -24,7 +25,7 @@ export const S = { walls: [], openings: [], floors: [], items: [], markers: [], 
 // present = affichage « vue maison » (fond transparent, barre jour/soir, boussole) ; readonly = vue publiée (aucune modification)
 // vue seule (publiée ou aperçu) : rien ne s'édite ; le mode « Configurer » de la vue publiée rouvre l'édition des pastilles, lumières et liaisons
 export const viewOnly = () => (settings.readonly || settings.present) && !settings.cfg;
-export const settings = { wallMode: 'auto', snap: 0.1, magnet: true, view: '3d', ortho: false, camOrtho: false, live: false, present: false, centered: null, readonly: false, cfg: false, free: false, hd: hdWanted(), sun: { mode: 'off', date: '', min: 720, force: null } };
+export const settings = { roof: false, wallMode: 'auto', snap: 0.1, magnet: true, view: '3d', ortho: false, camOrtho: false, live: false, present: false, centered: null, readonly: false, cfg: false, free: false, hd: hdWanted(), sun: { mode: 'off', date: '', min: 720, force: null } };
 export const sel = { kind: null, id: null };
 
 const listeners = {};
@@ -128,7 +129,13 @@ export function initScene(canvas) {
   const grid = new THREE.GridHelper(80, 80, 0xb5c0c8, 0xcdd5db); grid.position.y = 0.002; grid.material.transparent = true; grid.material.opacity = 0.9; scene.add(grid); R.grid = grid;
   const grid5 = new THREE.GridHelper(80, 16, 0x9aa8b2, 0x9aa8b2); grid5.position.y = 0.003; scene.add(grid5); R.grid5 = grid5;
 
-  for (const k of ['wall', 'opening', 'floor', 'item', 'plot']) { root[k] = new THREE.Group(); scene.add(root[k]); }
+  for (const k of ['wall', 'opening', 'floor', 'item', 'plot', 'roof']) { root[k] = new THREE.Group(); scene.add(root[k]); }
+  // ciel (vue extérieure avec toit) : dôme en dégradé, teinté selon l'heure (applySun)
+  const skyGeo = new THREE.SphereGeometry(180, 32, 16), sc = [], cTop = new THREE.Color('#5f93d1'), cHor = new THREE.Color('#e4ecf3'), cLow = new THREE.Color('#c9d3cf');
+  for (let i = 0; i < skyGeo.attributes.position.count; i++) { const yy = skyGeo.attributes.position.getY(i) / 180, c = yy > 0 ? cHor.clone().lerp(cTop, Math.pow(yy, 0.55)) : cHor.clone().lerp(cLow, Math.min(1, -yy * 4)); sc.push(c.r, c.g, c.b); }
+  skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, fog: false }));
+  sky.visible = false; sky.renderOrder = -1; scene.add(sky); R.sky = sky;
   root.ui = new THREE.Group(); scene.add(root.ui); R.ui = root.ui;
   root.sel = new THREE.Group(); root.ui.add(root.sel);
   root.handles = new THREE.Group(); root.ui.add(root.handles); R.handles = root.handles;
@@ -177,7 +184,7 @@ export function setupCam() {
   }
   updateCutaway(); invalidate(false);
 }
-export function setView(v) { settings.view = v; if (R.sun) R.sun.castShadow = v === '3d'; topMat.color.set(v === '2d' ? '#46505a' : '#d9d4cb'); setupCam(); emit('view'); invalidate(); }
+export function setView(v) { settings.view = v; if (R.sun) R.sun.castShadow = v === '3d'; topMat.color.set(v === '2d' ? '#46505a' : '#d9d4cb'); syncRoof(); setupCam(); emit('view'); invalidate(); }
 export function frameAll() {
   if (settings.present && !settings.free) { fitView(); return; }
   const b = bounds();
@@ -432,6 +439,29 @@ function mergeGeos(geos) {   // boîtes simples → une seule géométrie (posit
 
 // terrain : dalle de gravier avec ses flancs de terre (mode « diorama » de la vue maison)
 const soilMat = (() => { const m = new THREE.MeshStandardMaterial({ color: '#5b4a3a', roughness: 1 }); m.userData.shared = true; return m; })();
+// toitures (meta.roofs) : visibles seulement en vue 3D avec l'option « Toit »
+export function renderRoof() {
+  for (const c of [...root.roof.children]) { root.roof.remove(c); disposeTree(c); }
+  for (const r of (S.meta && S.meta.roofs) || []) root.roof.add(buildRoof(r, (c) => surfMat('crepi', c)));
+  syncRoof();
+}
+export const hasRoof = () => !!(S.meta && S.meta.roofs && S.meta.roofs.length);
+// vue extérieure réaliste : toit, ciel, sol tout autour au niveau du terrain
+export function syncRoof() {
+  const on = settings.roof && settings.view === '3d' && hasRoof();
+  root.roof.visible = on;
+  R.scene.fog = on && settings.present ? (R.fog || (R.fog = new THREE.Fog('#dfe7ee', 45, 170))) : null;   // brume au loin : l'horizon se fond dans le ciel
+  if (R.sky) { R.sky.visible = on && settings.present; const b = structBounds(); if (b) R.sky.position.set((b.minx + b.maxx) / 2, 0, (b.minz + b.maxz) / 2); }
+  if (!settings.present && R.ground.material.map) { R.ground.material.map = null; R.ground.material.needsUpdate = true; }
+  if (settings.present) { R.ground.visible = on; R.ground.position.y = on ? -0.02 : plotRect() ? -0.47 : 0; R.ground.material.map = on ? outerGrass() : null; R.ground.material.needsUpdate = true; }
+  invalidate();
+}
+let outerTex = null;
+function outerGrass() {
+  if (outerTex) return outerTex;
+  outerTex = getTex('grass').clone(); outerTex.needsUpdate = true; outerTex.repeat.set(400 / TEX_SIZE.grass[0], 400 / TEX_SIZE.grass[1]); return outerTex;
+}
+export function setRoof(on) { settings.roof = !!on; if (on) settings.wallMode = 'haut'; syncRoof(); updateCutaway(); if (settings.present) applySun(); emit('roof'); }
 export function renderPlot() {
   for (const c of [...root.plot.children]) { root.plot.remove(c); disposeTree(c); }
   const pr = plotRect();
@@ -568,11 +598,11 @@ export function startModels(bases) { initModels(bases, refreshModel); }
 export function rebuildAll() {
   for (const k of [...anims.keys()]) { const id = +k.slice(1); const kind = k[0] === 'i' ? 'item' : 'opening'; if (!find(kind, id)) anims.delete(k); }
   setTimeout(syncLive, 0);
-  renderWalls(); renderOpenings(); renderFloors(); renderItems(); renderPlot();
+  renderWalls(); renderOpenings(); renderFloors(); renderItems(); renderPlot(); renderRoof();
   updateLight(); drawSelection(); updateCutaway(); invalidate();
 }
 // reconstruit seulement ce qui dépend d'un mur / ouverture (garde les meubles)
-export function rebuildStructure() { renderWalls(); renderOpenings(); renderFloors(); renderPlot(); updateLight(); drawSelection(); updateCutaway(); invalidate(); }
+export function rebuildStructure() { renderWalls(); renderOpenings(); renderFloors(); renderPlot(); renderRoof(); updateLight(); drawSelection(); updateCutaway(); invalidate(); }
 export function rebuildFloors() { renderFloors(); renderPlot(); drawSelection(); invalidate(); }
 
 const DEF_DIR = new THREE.Vector3(0.6, 1.5, 0.9).normalize();
@@ -598,6 +628,7 @@ export function updateCutaway() {
     const g = objs.wall.get(w.id); if (!g) continue;
     const { nx, nz } = wallInfo(w), mx = (w.x1 + w.x2) / 2, mz = (w.z1 + w.z2) / 2;
     let low = settings.view === '2d';
+    if (root.roof.visible) low = false;   // toit affiché : murs entiers
     if (settings.view === '3d') {
       if (settings.wallMode === 'bas') low = true;
       else if (settings.wallMode === 'auto') low = Math.abs(nx * vx + nz * vz) > 0.45 && (mx - cx) * vx + (mz - cz) * vz > 0.5 && R.cam.position.y > 1.5;
@@ -773,7 +804,7 @@ const cA = new THREE.Color(), cB = new THREE.Color();
 export function applySun() {
   const sm = settings.sun, sun = R.sun;
   if (!sun) return;
-  const bg = (c) => { if (R.scene.background) R.scene.background.set(c); };
+  const bg = (c) => { if (R.scene.background && R.scene.background.isColor) R.scene.background.set(c); };
   if (sm.mode === 'off') {
     R.sunDir = null; sun.color.set('#fffaf3'); sun.intensity = 2.4; R.hemi.intensity = 0.95; R.hemi.color.set('#ffffff'); R.hemi.groundColor.set('#b8c0c8');
     R.scene.environmentIntensity = 0.55; R.renderer.toneMappingExposure = 0.9; bg('#dde6ee'); R.ground.material.color.set('#e7ecef');
@@ -795,8 +826,10 @@ export function applySun() {
   R.hemi.intensity = L.hemi; R.hemi.color.copy(cA.set('#3a4a6a')).lerp(cB.set('#f4f7ff'), L.t).lerp(cB.setRGB(1, 0.72, 0.5), 0.28 * L.tw);
   R.hemi.groundColor.copy(cA.set('#141c26')).lerp(cB.set('#c2b4a2'), L.t);   // lumière renvoyée par le sol : chaude, comme un rebond sur parquet / enduit
   R.scene.environmentIntensity = L.env; R.renderer.toneMappingExposure = L.exposure * 0.95;
-  if (R.scene.background) R.scene.background.copy(cA.set('#0b1220')).lerp(cB.set('#dde6ee'), L.t).lerp(cB.setRGB(1, 0.62, 0.42), 0.25 * L.tw);
-  R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set('#e7ecef'), L.t);
+  if (R.fog) R.fog.color.copy(cA.set('#1a2436')).lerp(cB.set('#ffffff'), L.t).multiply(cB.set('#e4ecf3'));
+  if (R.sky) R.sky.material.color.copy(cA.set('#1a2436')).lerp(cB.set('#ffffff'), L.t).lerp(cB.setRGB(1, 0.75, 0.6), 0.3 * L.tw);
+  if (R.scene.background && R.scene.background.isColor) R.scene.background.copy(cA.set('#0b1220')).lerp(cB.set('#dde6ee'), L.t).lerp(cB.setRGB(1, 0.62, 0.42), 0.25 * L.tw);
+  R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set(settings.present && settings.roof ? '#7f9a5c' : '#e7ecef'), L.t);
   R.grid.material.opacity = 0.12 + 0.78 * L.t; R.sunInfo = { el: p.el, az: p.az, night: L.t < 0.35, t: L.t };
   setLightGain(1.35 - 0.35 * L.t);                                              // les luminaires éclairent un peu plus la nuit
   updateLight(); invalidate(); emit('sun');
@@ -824,13 +857,13 @@ export function setPresent(on) {
     settings.view = '3d'; settings.camOrtho = !(S.meta && S.meta.view && S.meta.view.persp); settings.free = false; settings.wallMode = S.meta && S.meta.view && S.meta.view.persp ? 'auto' : 'haut';   // vue de l'éditeur reprise : murs coupés comme dans l'éditeur
     R.ground.visible = R.grid.visible = R.grid5.visible = false; R.scene.background = null;
     if (!S.meta.plot && S.meta.plot !== false && structBounds()) S.meta.plot = true;
-    topMat.color.set('#6f685e'); renderPlot(); resetView();
+    topMat.color.set('#6f685e'); renderPlot(); syncRoof(); resetView();
     setSun({ mode: settings.sun.mode === 'sim' ? 'sim' : 'live', force: null });
   } else {
     const b = beforePresent || {};
     settings.camOrtho = !!b.camOrtho; settings.view = b.view || '3d'; settings.free = false; settings.wallMode = b.wall || 'auto';
     R.ground.visible = R.grid.visible = R.grid5.visible = true; R.scene.background = b.bg || new THREE.Color('#dde6ee');
-    topMat.color.set(settings.view === '2d' ? '#46505a' : '#d9d4cb'); setSun(b.sun || { mode: 'off', force: null }); if (b.V) Object.assign(V, b.V); renderPlot(); setupCam();
+    topMat.color.set(settings.view === '2d' ? '#46505a' : '#d9d4cb'); setSun(b.sun || { mode: 'off', force: null }); if (b.V) Object.assign(V, b.V); renderPlot(); syncRoof(); setupCam();
   }
   emit('present'); emit('view'); invalidate();
 }

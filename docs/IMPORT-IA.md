@@ -103,6 +103,9 @@ avec `"model": "spot"` (ou `plafonnier`, `suspension`, `applique`…), `"grp": 5
 
 ### Méta
 `"meta": { "rot": 0, "v": 2, "plot": true }` : `rot` = orientation réelle du nord (degrés, 0 si inconnu), `plot: true` ajoute le terrain autour de la maison.
+Toitures (facultatif, affichées avec le bouton **Toit** de la vue maison) : `"roofs": [{ "x0": 0, "z0": 0, "x1": 12.6, "z1": 8, "ridge": "x", "y": 2.5, "t": 0.2, "pitch": 17, "ov": 0.35, "ovg": 0.12, "gables": [true, true], "genoise": true, "wall": "#ece0c8", "tile": "#b8653e", "chimneys": [{ "x0": 10.6, "z0": 5.5, "x1": 11.2, "z1": 6.1, "top": 4.5 }] }]` dans `meta` :
+toit à deux pans en tuiles canal sur le rectangle des axes des murs (`x0..x1`, `z0..z1`), faîtage selon `ridge` (`x` ou `z`), `y` = hauteur des murs, `pitch` = pente (degrés), `ov` / `ovg` = débords aux égouts / aux pignons,
+`gables` = pignons maçonnés à dessiner (début, fin), `genoise` = génoise sous les égouts, `chimneys` = souches de cheminée (`top` = hauteur du sommet).
 
 ## Méthode conseillée
 

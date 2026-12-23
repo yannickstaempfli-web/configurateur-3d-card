@@ -84,6 +84,27 @@ const GEN = {
     noise(x, c, 14, 71); blotches(c, x, 30, 72, 0.04);
     return c;
   },
+  // tuiles canal vues du dessus : colonnes alternées tuile de couvert (bombée, claire) / tuile de courant (creuse, plus sombre),
+  // rangs de 35 cm avec l'ombre du recouvrement, teinte variable d'une tuile à l'autre et salissures (motif 0,8 × 1,05 m)
+  tuile() {
+    const W = 512, H = 672, c = cv(W, H), x = c.getContext('2d', { willReadFrequently: true }), r = rng(141), cw = W / 4, rh = H / 3;
+    const img = x.createImageData(W, H), d = img.data, tone = [];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) tone.push((r() - 0.5) * 46);
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const i = Math.floor(px / cw), j = Math.floor(py / rh), u = (px % cw) / cw, v = (py % rh) / rh, cover = i % 2 === 0;
+      const jj = cover ? j : (j + 1.5) % 3 | 0;   // les courants sont décalés d'un demi-rang
+      const vv = cover ? v : ((py + rh / 2) % rh) / rh, prof = Math.sin(Math.PI * u);
+      let g = cover ? 120 + 105 * Math.pow(prof, 0.7) : 92 + 55 * (1 - prof) + 18 * prof;
+      g += 22 * vv - 11;                                   // un peu plus claire vers le bas de chaque tuile
+      if (vv < 0.08) g -= 70 * (1 - vv / 0.08) * (cover ? 1 : 0.6);   // ombre portée par la tuile du rang au-dessus
+      if (u < 0.03 || u > 0.97) g -= cover ? 60 : 10;      // joint entre couvert et courant
+      g += tone[jj * 4 + i];
+      const k = (py * W + px) * 4; d[k] = d[k + 1] = d[k + 2] = Math.max(0, Math.min(255, g)); d[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    noise(x, c, 10, 142); blotches(c, x, 26, 143, 0.07);
+    return c;
+  },
   // briques 22 × 6,5 cm : motif de 4 briques × 15 rangées (0,88 × 0,975 m)
   brique() {
     const c = cv(704, 780), x = c.getContext('2d', { willReadFrequently: true }), r = rng(81);
@@ -253,7 +274,7 @@ GEN.tile4 = GEN.tile(4); GEN.tile2 = GEN.tile(2); GEN.tile1 = GEN.tile(1);
 // taille réelle (m) couverte par un motif
 export const TEX_SIZE = {
   parquet: [2, 1], tile4: [1, 1], tile2: [1, 1], tile1: [1, 1], concrete: [1, 1], carpet: [0.5, 0.5], marble: [1.2, 1.2],
-  stone: [1.2, 1.2], checker: [1, 1], crepi: [1, 1], brique: [0.88, 0.975], lambris: [0.5, 0.5], metro: [0.4, 0.4], bois: [0.6, 0.6], lames: [0.16, 0.32], gravel: [1.5, 1.5],
+  tuile: [0.8, 1.05], stone: [1.2, 1.2], checker: [1, 1], crepi: [1, 1], brique: [0.88, 0.975], lambris: [0.5, 0.5], metro: [0.4, 0.4], bois: [0.6, 0.6], lames: [0.16, 0.32], gravel: [1.5, 1.5],
   granite: [0.6, 0.6], chevron: [1, 1], plank: [3, 1], hex: [1, 0.866], terrazzo: [1, 1], grass: [1, 1], deck: [3, 0.98], pavers: [1, 1],
 };
 
@@ -294,7 +315,7 @@ export function getTex(kind) {
 
 // relief (bump map tirée de la texture elle-même : joints, veinage, alvéoles en creux) ; 0 = surface lisse
 const BUMP = { parquet: 0.6, chevron: 0.6, plank: 0.6, deck: 1.2, tile4: 1, tile2: 1, tile1: 1, checker: 0.4, stone: 1.4, pavers: 1.4, hex: 1, tomette: 1, ciment: 0.5, zellige: 1.2,
-  terrazzo: 0.3, concrete: 0.4, marble: 0.2, carpet: 0.8, grass: 1, gravel: 1.2, granite: 0.3, crepi: 1, brique: 1.6, lambris: 0.9, metro: 1, bois: 0.35, lames: 0.8, ardoise: 1.4, tissu: 0.5, stonewall: 1.6, laine: 1.2 };
+  terrazzo: 0.3, concrete: 0.4, marble: 0.2, carpet: 0.8, grass: 1, gravel: 1.2, granite: 0.3, crepi: 1, tuile: 1.3, brique: 1.6, lambris: 0.9, metro: 1, bois: 0.35, lames: 0.8, ardoise: 1.4, tissu: 0.5, stonewall: 1.6, laine: 1.2 };
 export function bumpFor(key) { const k = (key || '').split('@')[0]; return BUMP[k] ?? (SLABS[k] ? (SLABS[k].style === 'bois' ? 0.6 : 1) : 0); }
 // matériau standard avec relief si la texture en a un
 export function withBump(m, key, k = 3) { const b = bumpFor(key); if (b && m.map) { m.bumpMap = m.map; m.bumpScale = b * k; } return m; }
