@@ -21,7 +21,7 @@ export function registerMaison(reg) {
   }, { fin: null, lock: false });
 
   // ---------- barbecue adossé à un pignon : foyer voûté en briques sur un socle enduit (niche à bois en arc dessous), conduit de cheminée
-  // qui monte au-dessus du toit, abri à bois couvert de tuiles canal. Dos (-z) contre le mur ; de gauche à droite : barbecue, conduit, abri.
+  // dans l'axe du foyer qui monte au-dessus du toit, abri à bois couvert de tuiles canal. Dos (-z) contre le mur ; de gauche à droite : barbecue surmonté du conduit, abri.
   reg('bbq_brique', 'Extérieur', 'Barbecue maçonné adossé (foyer voûté, conduit, abri à bois)', 2.7, 0.75, 5.0, 1890, [['Enduit', '#e6d9bf'], ['Brique', '#c98d5a']], (g, p, K) => {
     const sx = p.w / 2.7, sy = p.h / 5.0, sz = p.d / 0.75, Bk = -0.375, F = 0.375;
     const crepi = K.m(p.c1, { r: 1, map: 'crepi' }), brick = K.m(p.c2, { r: 0.95, map: 'brique' }), dark = K.m('#2b2420', { r: 1 }),
@@ -46,19 +46,19 @@ export function registerMaison(reg) {
     E(ring, F, F + 0.05, brick);                                        // arc de briques en saillie
     B(cx - rf - 0.12, cx - rf, 0.86, yf, F, F + 0.05, brick); B(cx + rf, cx + rf + 0.12, 0.86, yf, F, F + 0.05, brick);   // jambages
     B(L, R, 1.55, 1.95, zb, F, crepi);                                  // corps au-dessus du foyer
-    const wedge = new THREE.Shape(); wedge.moveTo(L, 1.95); wedge.lineTo(R + 0.001, 1.95); wedge.lineTo(R + 0.001, 3.0); wedge.closePath();
-    E(wedge, Bk, F - 0.06, crepi);                                      // hotte qui rejoint le conduit en biais
-    // conduit de cheminée (s'évase vers le bas comme sur la maison) et son chapeau
-    B(-0.30, 0.40, 0, 5.0 - 0.1, Bk, 0.225, crepi);
-    const flare = new THREE.Shape(); flare.moveTo(0.40, 0); flare.lineTo(0.62, 0); flare.lineTo(0.40, 2.6); flare.closePath(); E(flare, Bk, 0.225, crepi);
-    B(-0.36, 0.46, 4.9, 4.98, Bk - 0.02, 0.285, crepi);
-    for (const x of [-0.17, 0.27]) B(x - 0.08, x + 0.08, 4.98, 5.0, Bk + 0.12, 0.13, dark);
-    // abri à bois : fond enduit, pilier maçonné, toit de tuiles canal légèrement incliné vers l'avant
-    B(0.62, 1.05, 0, 1.30, Bk, Bk + 0.03, crepi);
-    B(1.05, 1.35, 0, 1.30, Bk, F, crepi);
-    const roof = K.piv(0.89 * sx, 1.33 * sy, 0.01 * sz); roof.rotation.x = 0.12;
-    K.box(1.02 * sx, 0.04 * sy, (F - Bk + 0.14) * sz, tile2, 0, 0, 0, roof);
-    for (let x = -0.46, i = 0; x <= 0.47; x += 0.115, i++) { const c = K.cyl(0.05 * sx, 0.05 * sx, (F - Bk + 0.16) * sz, i % 2 ? tile2 : tile, x * sx, 0.04 * sy, 0, roof, 10); c.rotation.x = Math.PI / 2; c.scale.z = 0.55; }
+    // hotte qui se resserre en conduit, dans l'axe du foyer, puis conduit jusqu'au-dessus du toit et son chapeau
+    const hw = 0.35, hood = new THREE.Shape(); hood.moveTo(L, 1.95); hood.lineTo(R, 1.95); hood.lineTo(cx + hw, 2.9); hood.lineTo(cx - hw, 2.9); hood.closePath();
+    E(hood, Bk, F - 0.06, crepi);
+    B(cx - hw, cx + hw, 2.9, 4.9, Bk, 0.225, crepi);
+    B(cx - hw - 0.06, cx + hw + 0.06, 4.9, 4.98, Bk - 0.02, 0.285, crepi);
+    for (const x of [cx - 0.17, cx + 0.17]) B(x - 0.08, x + 0.08, 4.98, 5.0, Bk + 0.12, 0.13, dark);
+    // abri à bois, plus large que le barbecue : fond enduit, pilier maçonné, toit de tuiles canal légèrement incliné vers l'avant
+    const A0 = R, A1 = 1.35;
+    B(A0, A1 - 0.30, 0, 1.30, Bk, Bk + 0.03, crepi);
+    B(A1 - 0.30, A1, 0, 1.30, Bk, F, crepi);
+    const rw = A1 - A0 + 0.06, roof = K.piv((A0 + A1) / 2 * sx, 1.33 * sy, 0.01 * sz); roof.rotation.x = 0.12;
+    K.box(rw * sx, 0.04 * sy, (F - Bk + 0.14) * sz, tile2, 0, 0, 0, roof);
+    for (let x = -rw / 2 + 0.06, i = 0; x <= rw / 2 - 0.05; x += 0.115, i++) { const c = K.cyl(0.05 * sx, 0.05 * sx, (F - Bk + 0.16) * sz, i % 2 ? tile2 : tile, x * sx, 0.04 * sy, 0, roof, 10); c.rotation.x = Math.PI / 2; c.scale.z = 0.55; }
   }, { fin: null, lock: false });
 
   // ---------- banquette de jardin : cadre teck, assise et dossier en coussins. Dossier côté -z ----------
