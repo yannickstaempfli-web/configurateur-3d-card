@@ -702,7 +702,7 @@ function fixture(type) {
       body = K.cyl(0.05, 0.22, 0.2, bm, 0, 0, 0, null, 28); lp = [0, -0.05, 0];
     }
     const col = type === 'projecteur' ? '#eef2ff' : '#ffd9a0';   // projecteur extérieur : LED blanc froid
-    const light = q.spot ? new THREE.SpotLight(col, 0, dist, p.ang ? Math.min(85, p.ang) * Math.PI / 180 : q.a, q.pen, 1.5) : new THREE.PointLight(col, 0, dist, 2);
+    const light = q.spot ? new THREE.SpotLight(col, 0, dist, p.ang ? Math.min(85, p.ang) * Math.PI / 180 : q.a, p.pen != null ? Math.max(0, Math.min(1, p.pen)) : q.pen, 1.5) : new THREE.PointLight(col, 0, dist, 2);
     if (q.sh) { light.castShadow = true; light.userData.sh = true; light.shadow.mapSize.set(SMALL ? 256 : 512, SMALL ? 256 : 512); light.shadow.bias = -0.004; light.shadow.normalBias = 0.02; light.shadow.camera.near = 0.05; }
     light.position.set(...lp); light.visible = false; g.add(light);
     if (q.spot) { light.target.position.set(...tg); g.add(light.target); }

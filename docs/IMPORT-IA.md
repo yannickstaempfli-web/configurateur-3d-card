@@ -417,7 +417,7 @@ Placer les modules bord à bord contre le mur (`rot` : face avant vers la pièce
 
 * `lampadaire` — Lampadaire — 0.4×0.4×1.6 — couleurs : Structure, Abat-jour
 * `plafonnier` — Plafonnier — 0.28×0.28×0.03 — elev 2.26
-* `spot` — Spot encastré — 0.12×0.12×0.02 — elev 2.26
+* `spot` — Spot encastré — 0.12×0.12×0.02 — elev 2.26 (champs facultatifs : `ang` demi-ouverture du faisceau en °, défaut 36 ; `pen` adoucissement du bord 0..1, défaut 0.8)
 * `reglette` — Réglette LED — 1.2×0.08×0.04 — elev 2.24
 * `applique` — Applique murale — 0.12×0.12×0.2 — elev 1.9
 * `projecteur` — Projecteur (LED blanc froid ; champs `tilt` inclinaison en °, défaut 40, et `ang` demi-ouverture du faisceau en °, défaut 40) — 0.14×0.26×0.14 — elev 2.3
