@@ -67,6 +67,7 @@ centered: true
 ```
 
 * **Réglages de départ de la vue maison** : options YAML facultatives appliquées à chaque ouverture, quel que soit l'appareil — `free: true` (3D libre), `roof: true` (toit), `hd: true`, `walls: hauts` ou `coupes`, `mode: auto`, `jour` ou `soir`. Le bouton « Publier » ne touche qu'au plan : ces options restent en place. Avec `free: true`, `az` (côté d'où l'on regarde, en degrés) et `pol` (inclinaison depuis la verticale, en degrés) fixent l'angle de départ.
+* **Vue réelle augmentée** : une vraie photo de la maison, calée sur le plan, remplace la 3D (bouton « Réel »). Les volets roulants y descendent à leur position réelle, les fenêtres des pièces allumées s'éclairent le soir, la lumière des projecteurs est calculée sur la 3D, la météo (pluie, neige, brouillard, ciel couvert) s'affiche par-dessus et les pastilles sont posées à leur place. Option YAML `reel` : `src` (photo, `/local/…` ou `data:`), `w`, `h`, `cam` (`[x, y, z, lacet, tangage, roulis, focale en pixels]`, repère du plan, angles en degrés), `windows` (`[{ ent, quad: [[u, v] × 4], bars }]` : volets visibles, coins de l'ouverture en pixels) ; `start: reel` pour ouvrir sur cette vue. La photo reste dans votre Home Assistant (jamais dans le plan).
 * **Météo en direct** : en mode « Auto », la vue maison suit l'entité `weather.*` de Home Assistant (la première trouvée, ou `weather: weather.xxx` dans le YAML ; `weather: false` pour désactiver) — ciel couvert et soleil voilé, brouillard, pluie, neige, éclairs d'orage. Les boutons Jour / Soir montrent un temps idéal.
 
 ```yaml

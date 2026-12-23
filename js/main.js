@@ -8,6 +8,7 @@ import { connectAuto, onHass, loadUser, saveUser, setWatcher } from './ha.js';
 
 import { preloadTextures } from './textures.js';
 import { initMeteo, weatherEntity } from './meteo.js';
+import { initReel, setReel, reelAvailable } from './reel.js';
 const $ = (s) => document.querySelector(s);
 await preloadTextures();   // textures procédurales déjà calculées lors d'une visite précédente (cache IndexedDB)
 initScene($('#view'));
@@ -51,6 +52,7 @@ if (settings.readonly) {
   else { const b = $('#boot'); b.textContent = 'Aucun plan publié : ouvre le configurateur, puis clique sur « Publier ».'; b.dataset.keep = '1'; }
 } else if (!had) loadSample();
 initMeteo(CFG.weather);
+initReel(CFG.reel);
 if (settings.readonly) { setPresent(true); startOptions(); }
 // réglages de départ de la vue publiée, donnés dans le YAML de la carte : free (3D libre), roof (toit), hd, walls ('hauts' | 'coupes'), mode ('auto' | 'jour' | 'soir') ;
 // centered est lu plus haut. Une option absente laisse le comportement habituel (dernier choix mémorisé pour HD et Centrée).
@@ -69,6 +71,7 @@ function startOptions() {
   } else if (CFG.free != null) setFree(false);
   const m = { auto: null, jour: 'day', day: 'day', soir: 'night', nuit: 'night', night: 'night' }[String(CFG.mode || '').toLowerCase()];
   setForce(m !== undefined ? m : settings.sun.force);   // rafraîchit aussi la barre de boutons
+  if (CFG.start === 'reel' && reelAvailable()) setReel(true);   // ouverture directe sur la vue réelle
 }
 $('#b-preview').onclick = () => { setTool('select'); select(null); setPresent(true); };
 $('#b-publish').onclick = () => openPublish();

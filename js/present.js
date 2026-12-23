@@ -1,5 +1,6 @@
 // Vue maison (publiée ou aperçu) : barre en bas à gauche (Auto / Jour / Soir, Soleil, 3D libre, murs, Configurer) et boussole, comme dans la carte plan-3d.
 // Panneau « Soleil » : heure et date simulées (curseur, lecture), retour au direct, orientation du plan par rapport au nord.
+import { reelAvailable, setReel } from './reel.js';
 import { settings, S, R, V, on, setForce, setFree, setSun, project, updateCutaway, setPresent, commit, setHD, viewSh, resetView, setupCam, setPhoto, isPhoto, photoImage, setRoof, hasRoof } from './core.js';
 import { setHdWanted } from './post.js';
 import { svg } from './mdi.js';
@@ -14,7 +15,7 @@ const RKEY = 'cfg3d-rot';
 
 export function initPresent(stage) {
   bar = document.createElement('div'); bar.id = 'pbar';
-  bar.innerHTML = `<div class="bt" data-c="mode"></div><div class="bt" data-c="sun">${svg('mdi:white-balance-sunny')}<span>Soleil</span></div><div class="bt" data-c="free">${svg('mdi:rotate-3d-variant')}<span>3D libre</span></div><div class="bt" data-c="walls">${svg('mdi:wall')}<span></span></div><div class="bt" data-c="center" title="Vue centrée : de face, sans inclinaison de gauche à droite">${svg('mdi:image-filter-center-focus')}<span>Centrée</span></div><div class="bt" data-c="hd" title="Rendu HD : ombrage de contact, bords lissés, halo des lampes (plus gourmand)">${svg('mdi:high-definition')}<span>HD</span></div><div class="bt" data-c="roof" title="Vue extérieure réaliste : toit, ciel et alentours">${svg('mdi:home-roof')}<span>Toit</span></div><div class="bt" data-c="photo" title="Photo réaliste de la vue (lancer de rayons, quelques dizaines de secondes) : cliquer sur la maison pour revenir au temps réel">${svg('mdi:camera-iris')}<span>Photo</span></div><div class="bt" data-c="png" hidden title="Enregistrer la photo (PNG)">${svg('mdi:download')}<span>Enregistrer</span></div><div class="bt" data-c="cfg" hidden>${svg('mdi:cog')}<span>Configurer</span></div>`;
+  bar.innerHTML = `<div class="bt" data-c="reel" hidden title="Vue réelle : la photo de la maison, avec volets, lumières et météo en direct">${svg('mdi:image')}<span>Réel</span></div><div class="bt" data-c="mode"></div><div class="bt" data-c="sun">${svg('mdi:white-balance-sunny')}<span>Soleil</span></div><div class="bt" data-c="free">${svg('mdi:rotate-3d-variant')}<span>3D libre</span></div><div class="bt" data-c="walls">${svg('mdi:wall')}<span></span></div><div class="bt" data-c="center" title="Vue centrée : de face, sans inclinaison de gauche à droite">${svg('mdi:image-filter-center-focus')}<span>Centrée</span></div><div class="bt" data-c="hd" title="Rendu HD : ombrage de contact, bords lissés, halo des lampes (plus gourmand)">${svg('mdi:high-definition')}<span>HD</span></div><div class="bt" data-c="roof" title="Vue extérieure réaliste : toit, ciel et alentours">${svg('mdi:home-roof')}<span>Toit</span></div><div class="bt" data-c="photo" title="Photo réaliste de la vue (lancer de rayons, quelques dizaines de secondes) : cliquer sur la maison pour revenir au temps réel">${svg('mdi:camera-iris')}<span>Photo</span></div><div class="bt" data-c="png" hidden title="Enregistrer la photo (PNG)">${svg('mdi:download')}<span>Enregistrer</span></div><div class="bt" data-c="cfg" hidden>${svg('mdi:cog')}<span>Configurer</span></div>`;
   cmp = document.createElement('div'); cmp.id = 'cmp';
   cmp.innerHTML = '<svg viewBox="-50 -50 100 100"><circle r="44" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/><g class="nd"><path d="M0,-34 L9,4 L0,-3 L-9,4 Z" fill="#4da3ff"/><path d="M0,34 L9,-4 L0,3 L-9,-4 Z" fill="rgba(255,255,255,.55)"/><text y="-22" text-anchor="middle" font-size="13" fill="#fff" font-family="sans-serif" dy="-14">N</text></g></svg>';
   exitBtn = document.createElement('button'); exitBtn.id = 'pexit'; exitBtn.className = 'tb'; exitBtn.textContent = '✕ Quitter l\'aperçu';
@@ -29,6 +30,8 @@ export function initPresent(stage) {
   bar.querySelector('[data-c=hd]').onclick = () => { setHD(!settings.hd); setHdWanted(settings.hd); sync(); };
   bar.querySelector('[data-c=cfg]').onclick = () => enterCfg();
   bar.querySelector('[data-c=roof]').onclick = () => { setRoof(!settings.roof); sync(); };
+  bar.querySelector('[data-c=reel]').onclick = () => { setReel(!settings.reel); sync(); };
+  on('reel', sync);
   bar.querySelector('[data-c=photo]').onclick = () => setPhoto(!isPhoto());
   bar.querySelector('[data-c=png]').onclick = () => { const u = photoImage(); if (!u) return; const a = document.createElement('a'); a.href = u; a.download = 'photo-maison.png'; a.click(); };
   // tout autre bouton (jour / soir, murs…) ou un clic sur la maison ramène au temps réel : la photo ne correspondrait plus à la vue
@@ -52,6 +55,10 @@ function sync() {
   bar.querySelector('[data-c=center]').classList.toggle('act', viewSh() === 0);
   bar.querySelector('[data-c=hd]').classList.toggle('act', !!settings.hd);
   const rf = bar.querySelector('[data-c=roof]'); rf.hidden = !hasRoof(); rf.classList.toggle('act', !!settings.roof);
+  // vue réelle : la photo remplace la 3D, les boutons de cadrage et de rendu n'ont plus d'objet
+  const rl = bar.querySelector('[data-c=reel]'); rl.hidden = !reelAvailable(); rl.classList.toggle('act', !!settings.reel);
+  for (const k of ['free', 'walls', 'center', 'hd', 'roof', 'photo']) { const x = bar.querySelector(`[data-c=${k}]`); if (settings.reel) x.hidden = true; else if (k !== 'roof') x.hidden = false; }
+  if (!settings.reel) rf.hidden = !hasRoof();
   const c = bar.querySelector('[data-c=cfg]'); c.hidden = !(settings.readonly && isAdmin() && !settings.cfg); c.classList.toggle('act', settings.cfg);
   document.body.classList.toggle('free', !!settings.free);
   exitBtn.style.display = settings.present && !settings.readonly ? '' : 'none';

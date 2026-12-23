@@ -160,8 +160,10 @@ function update() {
   layer.parentElement.style.setProperty('--k', clamp((layer.clientWidth || 900) / 900, 0.6, 1));
   for (const en of current) {
     const e = els.get(en.key); if (!e || en.scr) continue;
-    const p = project(en.x, en.h, en.z);
-    e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; e.style.display = p.vis && !(settings.roof && (en.kind === 'light' || en.kind === 'cover')) ? '' : 'none';
+    // vue réelle : volets et lumières des pièces posés sur leur fenêtre de la photo ; pastilles d'une pièce invisible masquées
+    const rp = settings.reel && R.reelPin ? R.reelPin(en) : null;
+    const p = rp ? (rp.hide ? { vis: false, x: 0, y: 0 } : { x: rp.x * layer.clientWidth, y: rp.y * layer.clientHeight, vis: true }) : project(en.x, en.h, en.z);
+    e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; e.style.display = p.vis && !(settings.roof && !settings.reel && (en.kind === 'light' || en.kind === 'cover')) ? '' : 'none';
   }
 }
 

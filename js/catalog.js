@@ -712,6 +712,7 @@ function fixture(type) {
     K.add(body, { glow: { mat: bm, color: p.k ? kelvin(p.k) : '#ffe3b0', int: 2.2 } });
     K.add(body, { light: { light, int: q.i * pw * LUX } });
     K.add(sp, { fade: { mat: spm, max: 0.9 } });
+    g.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // le corps du luminaire ne doit pas faire d'ombre à sa propre lampe
   };
 }
 const KFIELD = { k: 'k', l: 'Température de couleur', min: 2200, max: 6500, step: 100, def: 3000, unit: 'K' };

@@ -171,6 +171,7 @@ export const viewSh = () => { const c = settings.centered; return c === true ? 0
 const shearNow = () => (settings.present && !settings.free && settings.camOrtho && settings.view === '3d' ? viewSh() : 0);
 export function setupCam() {
   if (photoActive()) setPhoto(false);   // la vue bouge : retour au temps réel
+  if (settings.reel && R.reelCam && settings.view === '3d') { R.reelCam(); updateCutaway(); invalidate(false); return; }   // vue réelle : caméra calée sur la photo
   const aspect = R.w / R.h;
   if (settings.view === '2d') {
     const c = R.ortho; c.left = -V.size * aspect; c.right = V.size * aspect; c.top = V.size; c.bottom = -V.size; c.near = -100; c.far = 200;
@@ -290,6 +291,7 @@ export function fitView(pad = 0.035) {
 }
 // rapport hauteur / largeur de la vue maison (la carte Home Assistant s'en sert pour choisir sa hauteur)
 export function viewAspect() {
+  if (settings.reel && R.reelAspect) return R.reelAspect;
   const keep = { az: V.az, pol: V.pol }, h = homeView(); V.az = h.az; V.pol = h.pol;
   const p = projBox(); V.az = keep.az; V.pol = keep.pol;
   return p ? (p.bmax - p.bmin) / (p.amax - p.amin) : 0.75;
@@ -814,7 +816,7 @@ function loop(t) {
 }
 // rendu HD (occlusion ambiante) en 3D seulement ; les aides d'édition et les objets transparents n'y participent pas
 const noAO = (o) => o.isSprite || o === R.ui || o === R.grid || o === R.grid5 || o.userData.cut === true || (o.isMesh && !Array.isArray(o.material) && o.material.transparent);
-function draw() { renderHD(R.renderer, R.scene, R.cam, settings.hd && settings.view === '3d', noAO, !!(R.sunInfo && R.sunInfo.t < 0.6)); }   // halo des lampes le soir
+function draw() { if (settings.reel && R.reelDraw) { R.reelDraw(); return; } renderHD(R.renderer, R.scene, R.cam, settings.hd && settings.view === '3d', noAO, !!(R.sunInfo && R.sunInfo.t < 0.6)); }   // halo des lampes le soir
 export const isAnimating = () => animating;
 export function snapshotPNG() { R.renderer.shadowMap.needsUpdate = true; draw(); return R.canvas.toDataURL('image/png'); }
 // mode Photo : image photoréaliste (lancer de rayons) de la vue actuelle ; s'arrête dès que la vue change (setupCam)
