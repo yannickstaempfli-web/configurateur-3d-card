@@ -66,6 +66,17 @@ readonly: true
 centered: true
 ```
 
+* **Réglages de départ de la vue maison** : options YAML facultatives appliquées à chaque ouverture, quel que soit l'appareil — `free: true` (3D libre), `roof: true` (toit), `hd: true`, `walls: hauts` ou `coupes`, `mode: auto`, `jour` ou `soir`. Le bouton « Publier » ne touche qu'au plan : ces options restent en place.
+
+```yaml
+type: custom:configurateur-3d-card
+readonly: true
+centered: true
+free: true
+roof: true
+hd: true
+```
+
 * **Escaliers** (catégorie « Structure ») : droit, quart tournant avec palier, demi-tour avec palier, demi-tour balancé, hélicoïdal. Largeur des marches, rambarde (sans, main courante seule, bois, fer, verre, câbles inox) et sens du virage (variante) réglables ; le nombre de marches découle de l'emprise.
 
 ### Modèles 3D des meubles (100 % local)

@@ -182,6 +182,7 @@ export function setupCam() {
     c.position.set(V.tx + V.dist * Math.sin(V.pol) * Math.sin(V.az), V.dist * Math.cos(V.pol), V.tz + V.dist * Math.sin(V.pol) * Math.cos(V.az));
     c.up.set(0, 1, 0); c.lookAt(V.tx, 0, V.tz); c.updateProjectionMatrix(); c.updateMatrixWorld(); R.cam = c;
   }
+  if (R.fog) { const d = R.cam.position.distanceTo(new THREE.Vector3(V.tx, 0, V.tz)); R.fog.near = d + 20; R.fog.far = d + 145; }   // brume comptée depuis la maison (la caméra orthographique est placée à 100 m)
   updateCutaway(); invalidate(false);
 }
 export function setView(v) { settings.view = v; if (R.sun) R.sun.castShadow = v === '3d'; topMat.color.set(v === '2d' ? '#46505a' : '#d9d4cb'); syncRoof(); setupCam(); emit('view'); invalidate(); }

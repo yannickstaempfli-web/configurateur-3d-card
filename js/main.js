@@ -1,4 +1,4 @@
-import { select, project, initScene, loadSaved, undo, redo, canUndo, canRedo, exportJSON, load, reset, snapshotPNG, frameAll, startModels, S, on, setLive, settings, entOfItem, setPresent, viewAspect } from './core.js';
+import { select, project, initScene, loadSaved, undo, redo, canUndo, canRedo, exportJSON, load, reset, snapshotPNG, frameAll, startModels, S, on, setLive, settings, entOfItem, setPresent, viewAspect, V, setFree, setRoof, setHD, setForce, hasRoof, updateCutaway } from './core.js';
 import { initTools, setTool } from './tools.js';
 import { initUI, bindHistory, download, toast, openModal, closeModal, openPublish } from './ui.js';
 import { loadSample } from './sample.js';
@@ -49,7 +49,23 @@ if (settings.readonly) {
   if (CFG.plan) { try { load(CFG.plan); applyLocalRot(); } catch (e) { /* plan illisible */ } }
   else { const b = $('#boot'); b.textContent = 'Aucun plan publié : ouvre le configurateur, puis clique sur « Publier ».'; b.dataset.keep = '1'; }
 } else if (!had) loadSample();
-if (settings.readonly) setPresent(true);
+if (settings.readonly) { setPresent(true); startOptions(); }
+// réglages de départ de la vue publiée, donnés dans le YAML de la carte : free (3D libre), roof (toit), hd, walls ('hauts' | 'coupes'), mode ('auto' | 'jour' | 'soir') ;
+// centered est lu plus haut. Une option absente laisse le comportement habituel (dernier choix mémorisé pour HD et Centrée).
+function startOptions() {
+  const yes = (v) => v === true || v === 'true' || v === 1 || v === 'on' || v === 'oui';
+  if (CFG.hd != null) setHD(yes(CFG.hd));
+  if (CFG.roof != null && hasRoof()) setRoof(yes(CFG.roof));
+  if (CFG.walls != null) { settings.wallMode = /^coup/.test(String(CFG.walls)) ? 'auto' : 'haut'; updateCutaway(); }
+  if (CFG.free != null && yes(CFG.free)) {
+    // 3D libre dès l'ouverture : vue plongeante en perspective qui cadre le terrain (au lieu de la vue de dessus du mode maison)
+    const xs = S.walls.flatMap((w) => [w.x1, w.x2]), zs = S.walls.flatMap((w) => [w.z1, w.z2]);
+    if (xs.length) { const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); V.tx = (x0 + x1) / 2; V.tz = (z0 + z1) / 2; const e = Math.max(x1 - x0, z1 - z0); V.dist = Math.max(12, 1.15 * e); V.size = Math.max(5, 0.38 * e); }   // size : caméra orthographique, dist : perspective
+    V.pol = 1.0; setFree(true);
+  } else if (CFG.free != null) setFree(false);
+  const m = { auto: null, jour: 'day', day: 'day', soir: 'night', nuit: 'night', night: 'night' }[String(CFG.mode || '').toLowerCase()];
+  setForce(m !== undefined ? m : settings.sun.force);   // rafraîchit aussi la barre de boutons
+}
 $('#b-preview').onclick = () => { setTool('select'); select(null); setPresent(true); };
 $('#b-publish').onclick = () => openPublish();
 if (!settings.readonly) on('persist', (j) => saveUser(j));
@@ -75,7 +91,7 @@ onHass(async () => {
 });
 connectAuto();
 setTool('select');
-frameAll();
+if (!(settings.readonly && settings.free)) frameAll();   // vue publiée ouverte en 3D libre (option free) : cadrage de startOptions conservé
 requestAnimationFrame(() => requestAnimationFrame(() => { const hide = document.getElementById('cfg-ro-hide'); if (hide) hide.remove(); const b = $('#boot'); if (b && !b.dataset.keep) { b.classList.add('gone'); setTimeout(() => b.remove(), 500); } }));
 // utile à la carte Home Assistant : rapport hauteur / largeur de la vue maison (pour choisir la hauteur de l'iframe)
 window.__aspect = () => (settings.cfg ? 99 : viewAspect());   // en mode Configurer le cadre prend toute la hauteur disponible
