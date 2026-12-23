@@ -6,6 +6,10 @@ où elle réagit en direct à vos entités : volets, portes et fenêtres qui s'o
 **Rendu réaliste** : matières « photo » calculées sur place (veinage du parquet, strates et alvéoles du travertin, dallage en pierre irrégulière, murs de pierres, terre cuite, marbre veiné, gravier, béton nuancé) et en relief, textiles veloutés, plinthes, couleurs fidèles ;
 en **Rendu HD** (case de l'éditeur ou bouton **HD** de la vue publiée ; activé d'office sur ordinateur) : ombrage de contact (occlusion ambiante), bords lissés, ombres fines et halo des lampes le soir.
 
+**Mode Photo** (bouton **Photo** de la vue maison) : image photoréaliste de la vue affichée, calculée par lancer de rayons comme un rendu Blender (lumière qui rebondit d'une pièce à l'autre, ombres douces, reflets).
+L'image s'affine en quelques dizaines de secondes sur un ordinateur (pourcentage affiché sur le bouton), puis **Enregistrer** la télécharge en PNG. Un clic sur la maison ou sur un autre bouton revient au rendu temps réel.
+Plus lent sur téléphone ; nécessite WebGL 2.
+
 > **Deux éditions.** Ce dépôt est l'édition **légère** (un seul fichier de 182 Ko, textures générées par le code). L'édition **HD**, avec les textures PBR et l'éclairage HDRI Poly Haven installés en local par HACS, est dans [`configurateur-3d-card-hd`](https://github.com/Karanktos/configurateur-3d-card-hd). N'installe qu'une des deux : elles déclarent la même carte `custom:configurateur-3d-card`, et les plans sont compatibles.
 
 **Cuisine modulaire** façon configurateur de grande surface : meubles bas, hauts, colonnes et demi-colonnes aux dimensions standard (four, micro-ondes, plaque, évier, lave-vaisselle, réfrigérateur intégrés), joues, fileurs et crédence ;

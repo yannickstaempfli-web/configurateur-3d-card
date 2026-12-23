@@ -37,8 +37,9 @@ export function lighting(el) {
   const t = sm(-10, 8, el), useSun = el > -0.75;
   return {
     t, useSun, tw: Math.max(0, 1 - Math.abs(el - 1) / 7),
-    sun: useSun ? 2.4 * Math.pow(sm(-0.5, 12, el), 0.7) : 0.22 * sm(0, 1, cl((-1 - el) / 8, 0, 1)),
-    hemi: 0.14 + 0.81 * t, env: 0.07 + 0.48 * t, exposure: 1.1 - 0.15 * t,
+    // jour : soleil franc et lumière du ciel modérée (contraste, ombres lisibles) ; nuit inchangée
+    sun: useSun ? 3.4 * Math.pow(sm(-0.5, 12, el), 0.7) : 0.22 * sm(0, 1, cl((-1 - el) / 8, 0, 1)),
+    hemi: 0.14 + 0.44 * t, env: 0.07 + 0.3 * t, exposure: 1.1 - 0.02 * t,
   };
 }
 export const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];

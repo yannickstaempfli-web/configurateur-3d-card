@@ -12,6 +12,7 @@ import { levelOf, stateOf, hasHA } from './ha.js';
 import * as SUN from './sun.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderHD, hdWanted } from './post.js';
+import { startPhoto, stopPhoto, photoActive, photoFrame, photoProgress, photoPNG } from './photo.js';
 
 export const FLOOR_Y = 0.01;
 const KEY = 'plan3d-configurateur-v1';
@@ -158,6 +159,7 @@ const SHEAR = 0.18;
 export const viewSh = () => { const c = settings.centered; return c === true ? 0 : c === false ? SHEAR : (S.meta && S.meta.view && S.meta.view.sh != null ? S.meta.view.sh : SHEAR); };
 const shearNow = () => (settings.present && !settings.free && settings.camOrtho && settings.view === '3d' ? viewSh() : 0);
 export function setupCam() {
+  if (photoActive()) setPhoto(false);   // la vue bouge : retour au temps réel
   const aspect = R.w / R.h;
   if (settings.view === '2d') {
     const c = R.ortho; c.left = -V.size * aspect; c.right = V.size * aspect; c.top = V.size; c.bottom = -V.size; c.near = -100; c.far = 200;
@@ -704,6 +706,10 @@ function budgetShadows() {
 function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (photoActive()) {   // mode Photo : le lancer de rayons occupe le canevas (voir setPhoto)
+    const done = photoFrame(R.cam); for (const f of R.frameHooks || []) f();
+    emit('photo', { p: photoProgress(), done }); return;
+  }
   let busy = false;
   for (const a of anims.values()) {
     if (a.cur !== a.tg) {
@@ -726,6 +732,17 @@ const noAO = (o) => o === R.ui || o === R.grid || o === R.grid5 || o.userData.cu
 function draw() { renderHD(R.renderer, R.scene, R.cam, settings.hd && settings.view === '3d', noAO, !!(R.sunInfo && R.sunInfo.t < 0.6)); }   // halo des lampes le soir
 export const isAnimating = () => animating;
 export function snapshotPNG() { R.renderer.shadowMap.needsUpdate = true; draw(); return R.canvas.toDataURL('image/png'); }
+// mode Photo : image photoréaliste (lancer de rayons) de la vue actuelle ; s'arrête dès que la vue change (setupCam)
+export function setPhoto(on) {
+  if (!!on === photoActive()) return;
+  if (on) {
+    try { startPhoto(R, (o) => o === R.ui || o === R.grid || o === R.grid5); }
+    catch (e) { console.warn('Photo impossible sur cet appareil', e); try { stopPhoto(R); } catch (e2) { /* rien à défaire */ } invalidate(); emit('photo', { p: 0, done: false, err: true }); return; }   // WebGL2 sans textures flottantes, mémoire…
+  } else { stopPhoto(R); R.renderer.shadowMap.needsUpdate = true; invalidate(); }
+  emit('photo', { p: photoProgress(), done: false, on: photoActive() });
+}
+export const isPhoto = photoActive;
+export const photoImage = () => photoPNG(R.canvas);
 export function setHD(on) { settings.hd = !!on; shadowRes(); invalidate(); }
 // carte d'ombre du soleil : 4096 px en rendu HD (ombres plus nettes), 2048 sinon
 function shadowRes() {
@@ -763,7 +780,10 @@ export function applySun() {
     R.grid.material.opacity = 0.9; R.sunInfo = null; setLightGain(1); updateLight(); invalidate(); return;
   }
   let p = SUN.current(sm);
-  if (sm.force === 'day') p = { el: 52, az: p.el > 8 ? p.az : 175 };         // « Jour » : plein soleil quelle que soit l'heure
+  if (sm.force === 'day') {   // « Jour » : plein soleil quelle que soit l'heure, assez bas (ombres portées lisibles), venant du côté de la vue maison décalé de 40° : les faces vues sont éclairées
+    const rot0 = (S.meta && S.meta.rot) || 0, sa = Math.PI - (homeView().az + 0.7);
+    p = { el: 40, az: ((sa * 180 / Math.PI - rot0) % 360 + 360) % 360 };
+  }
   else if (sm.force === 'night') p = { el: -32, az: p.az };                    // « Soir » : nuit, lumières allumées bien visibles
   const L = SUN.lighting(p.el), rot = (S.meta && S.meta.rot) || 0;
   const e = Math.max(p.el, 8) * Math.PI / 180, a = ((p.az + rot) * Math.PI) / 180;
@@ -773,7 +793,7 @@ export function applySun() {
   if (L.useSun) { if (p.el < 8) sun.color.setRGB(1, 0.5, 0.25).lerp(cA.setRGB(1, 0.69, 0.44), cl01(p.el / 8)); else sun.color.setRGB(1, 0.69, 0.44).lerp(cA.set('#fffaf0'), cl01((p.el - 8) / 17)); }
   else sun.color.set('#8fa6d6');
   R.hemi.intensity = L.hemi; R.hemi.color.copy(cA.set('#3a4a6a')).lerp(cB.set('#f4f7ff'), L.t).lerp(cB.setRGB(1, 0.72, 0.5), 0.28 * L.tw);
-  R.hemi.groundColor.copy(cA.set('#141c26')).lerp(cB.set('#b8c0c8'), L.t);
+  R.hemi.groundColor.copy(cA.set('#141c26')).lerp(cB.set('#c2b4a2'), L.t);   // lumière renvoyée par le sol : chaude, comme un rebond sur parquet / enduit
   R.scene.environmentIntensity = L.env; R.renderer.toneMappingExposure = L.exposure * 0.95;
   if (R.scene.background) R.scene.background.copy(cA.set('#0b1220')).lerp(cB.set('#dde6ee'), L.t).lerp(cB.setRGB(1, 0.62, 0.42), 0.25 * L.tw);
   R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set('#e7ecef'), L.t);
