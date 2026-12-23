@@ -444,7 +444,7 @@ Placer les modules bord à bord contre le mur (`rot` : face avant vers la pièce
 * `banc_jardin` — Banc de jardin — 1.5×0.55×0.85 — couleurs : Lames, Structure
 * `banquette_jardin` — Banquette de jardin en teck — 2×0.75×0.78 — couleurs : Teck, Coussins
 * `bbq_maconne` — Barbecue maçonné avec cheminée — 2.16×2.58×3.4 — couleurs : Enduit, Pierre
-* `bbq_brique` — Barbecue maçonné adossé (foyer voûté, conduit, abri à bois) — 2.7×0.75×5 — couleurs : Enduit, Brique
+* `bbq_brique` — Barbecue maçonné adossé (foyer voûté, conduit, abri à bois) — 2.7×0.75×2.5 — couleurs : Enduit, Brique
 * `bac_potager` — Bac potager — 1.2×0.8×0.4 — couleurs : Bois, Terre
 * `jardiniere` — Jardinière fleurie — 0.8×0.25×0.35 — couleurs : Bac, Fleurs
 * `cloture` — Palissade (panneau) — 1.8×0.05×1.5 — couleurs : Lames
