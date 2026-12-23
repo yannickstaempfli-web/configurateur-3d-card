@@ -416,6 +416,7 @@ export function renderWalls() {
     g.userData.wall = w.id; g.userData.mesh = mesh; tagRef(g, 'wall', w.id);
     const ao = aoStrips(w, L); if (ao) { g.add(ao); g.userData.ao = ao; }
     const pl = plinths(w, L, fa, fb); if (pl) g.add(pl);
+    const sb = socle(w, L, fa, fb); if (sb) g.add(sb);
     root.wall.add(g); objs.wall.set(w.id, g);
   }
 }
@@ -444,6 +445,31 @@ function aoStrips(w, L) {
 // plinthes blanches au pied des faces intérieures (peinture, lambris, faïence…), interrompues devant les portes
 const EXT_FIN = new Set(['crepi', 'pierre', 'brique']);
 const plinthMat = (() => { const m = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.45 }); m.userData.shared = true; return m; })();
+// façade enduite : soubassement plus sombre au pied du mur (35 cm, légèrement en saillie), interrompu devant les portes
+function socle(w, L, fa, fb) {
+  if (w.t < 0.15) return null;
+  const gaps = S.openings.filter((o) => o.wall === w.id && (o.kind === 'door' || o.y0 < 0.4)).map((o) => [o.s - o.w / 2 - 0.02, o.s + o.w / 2 + 0.02]).sort((a, b) => a[0] - b[0]);
+  const x0 = -extension(w, false) - 0.012, x1 = L + extension(w, true) + 0.012, segs = []; let a = x0;
+  for (const [g0, g1] of gaps) { if (g0 > a + 0.03) segs.push([a, g0]); a = Math.max(a, g1); }
+  if (x1 > a + 0.03) segs.push([a, x1]);
+  const out = new THREE.Group(), H = 0.35, T = 0.014;
+  for (const [side, fin, face] of [[1, fa, w.fa], [-1, fb, w.fb]]) {
+    if (fin.id !== 'crepi') continue;
+    const geos = segs.map(([s0, s1]) => { const g = new THREE.BoxGeometry(s1 - s0, H, T); g.translate((s0 + s1) / 2, H / 2, side * (w.t / 2 + T / 2)); return g; });
+    if (!geos.length) continue;
+    const col = '#' + new THREE.Color(face.c).multiplyScalar(0.7).getHexString();
+    const m = new THREE.Mesh(mergeGeos(geos), surfMat('crepi', col)); m.castShadow = false; m.receiveShadow = true; out.add(m);
+  }
+  return out.children.length ? out : null;
+}
+// appui de fenêtre en pierre claire, côté façade enduite, sous les fenêtres (pas sous les portes-fenêtres)
+const sillMat = new THREE.MeshStandardMaterial({ color: '#dcd5c8', roughness: 0.75 }); sillMat.userData.shared = true;
+function sill(o, w) {
+  if (o.kind !== 'window' || o.y0 < 0.3 || w.t < 0.15) return null;
+  const side = finishDef(w.fb.f).id === 'crepi' ? -1 : finishDef(w.fa.f).id === 'crepi' ? 1 : 0; if (!side) return null;
+  const D = 0.13, m = new THREE.Mesh(new THREE.BoxGeometry(o.w + 0.08, 0.045, D), sillMat);
+  m.position.set(0, -0.0225, side * (w.t / 2 + 0.035 - D / 2)); m.castShadow = m.receiveShadow = true; return m;
+}
 function plinths(w, L, fa, fb) {
   const gaps = S.openings.filter((o) => o.wall === w.id && (o.kind === 'door' || o.y0 < 0.06)).map((o) => [o.s - o.w / 2, o.s + o.w / 2]).sort((a, b) => a[0] - b[0]);
   const x0 = -extension(w, false), x1 = L + extension(w, true), segs = []; let a = x0;
@@ -519,6 +545,7 @@ export function renderOpenings() {
     disposeEntity(objs.opening, o.id);
     const b = buildOpening(o, w.t); mergeStatic(b.group, b.parts, b.shutParts);
     const g = new THREE.Group(); g.add(b.group); placeOpening(g, o, w);
+    const ap = sill(o, w); if (ap) g.add(ap);
     tagRef(g, 'opening', o.id); root.opening.add(g); objs.opening.set(o.id, g); built.set('o' + o.id, k);
     if (cutApplied) clipTree(g, cutPlane);
     regAnim('o' + o.id, b.parts.filter((p) => !p.grp), o.open); regAnim('p' + o.id, b.parts.filter((p) => p.grp), o.open2);

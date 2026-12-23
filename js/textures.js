@@ -78,10 +78,10 @@ const GEN = {
     noise(x, c, 4, 61);
     return c;
   },
-  crepi() {
+  crepi() {   // enduit gratté fin : grain serré, très légères nuances
     const c = cv(512), x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = grey(236); x.fillRect(0, 0, 512, 512);
-    noise(x, c, 14, 71); blotches(c, x, 30, 72, 0.04);
+    noise(x, c, 9, 71); blotches(c, x, 18, 72, 0.025);
     return c;
   },
   // tuiles canal vues du dessus : colonnes alternées tuile de couvert (bombée, claire) / tuile de courant (creuse, plus sombre),
@@ -274,7 +274,7 @@ GEN.tile4 = GEN.tile(4); GEN.tile2 = GEN.tile(2); GEN.tile1 = GEN.tile(1);
 // taille réelle (m) couverte par un motif
 export const TEX_SIZE = {
   parquet: [2, 1], tile4: [1, 1], tile2: [1, 1], tile1: [1, 1], concrete: [1, 1], carpet: [0.5, 0.5], marble: [1.2, 1.2],
-  tuile: [0.8, 1.05], stone: [1.2, 1.2], checker: [1, 1], crepi: [1, 1], brique: [0.88, 0.975], lambris: [0.5, 0.5], metro: [0.4, 0.4], bois: [0.6, 0.6], lames: [0.16, 0.32], gravel: [2, 2],
+  tuile: [0.8, 1.05], stone: [1.2, 1.2], checker: [1, 1], crepi: [0.6, 0.6], brique: [0.88, 0.975], lambris: [0.5, 0.5], metro: [0.4, 0.4], bois: [0.6, 0.6], lames: [0.16, 0.32], gravel: [2, 2],
   granite: [0.6, 0.6], chevron: [1, 1], plank: [3, 1], hex: [1, 0.866], terrazzo: [1, 1], grass: [1, 1], deck: [3, 0.98], pavers: [1, 1],
 };
 
@@ -333,7 +333,7 @@ function loadPhoto(kind, t) {
 
 // relief (bump map tirée de la texture elle-même : joints, veinage, alvéoles en creux) ; 0 = surface lisse
 const BUMP = { parquet: 0.6, chevron: 0.6, plank: 0.6, deck: 1.2, tile4: 1, tile2: 1, tile1: 1, checker: 0.4, stone: 1.4, pavers: 1.4, hex: 1, tomette: 1, ciment: 0.5, zellige: 1.2,
-  terrazzo: 0.3, concrete: 0.4, marble: 0.2, carpet: 0.8, grass: 1, gravel: 1.2, granite: 0.3, crepi: 1, tuile: 1.3, brique: 1.6, lambris: 0.9, metro: 1, bois: 0.35, lames: 0.8, ardoise: 1.4, tissu: 0.5, stonewall: 1.6, laine: 1.2 };
+  terrazzo: 0.3, concrete: 0.4, marble: 0.2, carpet: 0.8, grass: 1, gravel: 1.2, granite: 0.3, crepi: 0.55, tuile: 1.3, brique: 1.6, lambris: 0.9, metro: 1, bois: 0.35, lames: 0.8, ardoise: 1.4, tissu: 0.5, stonewall: 1.6, laine: 1.2 };
 export function bumpFor(key) { const k = (key || '').split('@')[0]; return BUMP[k] ?? (SLABS[k] ? (SLABS[k].style === 'bois' ? 0.6 : 1) : 0); }
 // matériau standard avec relief si la texture en a un
 export function withBump(m, key, k = 3) { const b = bumpFor(key); if (b && m.map) { m.bumpMap = m.map; m.bumpScale = b * k; } return m; }

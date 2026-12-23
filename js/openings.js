@@ -51,7 +51,7 @@ export const GLASSES = [['clair', 'Clair'], ['teinte', 'Teinté'], ['depoli', 'D
 export const HANDLES = [['inox', 'Inox'], ['noir', 'Noir'], ['laiton', 'Laiton'], ['blanc', 'Blanc']];
 
 const GLASS = {
-  clair: { c: '#bfe2f2', o: 0.28, r: 0.05 }, teinte: { c: '#4d5f6b', o: 0.55, r: 0.05 },
+  clair: { c: '#7f95a3', o: 0.62, r: 0.02 }, teinte: { c: '#4d5f6b', o: 0.55, r: 0.05 },
   depoli: { c: '#f2f6f8', o: 0.88, r: 0.55 }, bleute: { c: '#6fa8d6', o: 0.42, r: 0.05 },
 };
 const HANDLE = {
@@ -78,7 +78,8 @@ export function buildOpening(o, t) {
   const mk = (c, extra = {}) => withBump(new THREE.MeshStandardMaterial({ color: c, roughness: prof.r, metalness: prof.m, map: getTexM(prof.tex), ...extra }), prof.tex);
   const fm = mk(o.frame), lm = o.kind === 'door' ? mk(o.leaf) : fm;
   const gl = GLASS[o.glass] || GLASS.clair;
-  const gm = new THREE.MeshStandardMaterial({ color: gl.c, transparent: true, opacity: gl.o, roughness: gl.r, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
+  // vitrage : reflète le ciel (carte d'environnement), davantage en vue rasante ; laisse deviner l'intérieur
+  const gm = new THREE.MeshStandardMaterial({ color: gl.c, transparent: true, opacity: gl.o, roughness: gl.r, metalness: 0.45, envMapIntensity: 2.6, depthWrite: false, side: THREE.DoubleSide });
   const hd = HANDLE[o.handle] || HANDLE.inox;
   const hm = new THREE.MeshStandardMaterial({ color: hd.c, roughness: hd.r, metalness: hd.m });
 

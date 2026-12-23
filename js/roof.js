@@ -13,7 +13,27 @@ const mats = new Map();
 function tileMat(color) {
   const k = 'tuile|' + color; if (mats.has(k)) return mats.get(k);
   const m = withBump(new THREE.MeshStandardMaterial({ color, roughness: 0.8, map: getTexM('tuile') }), 'tuile', 4);
-  m.userData.shared = true; mats.set(k, m); return m;
+  aged(m); m.userData.shared = true; mats.set(k, m); return m;
+}
+// tuiles vieillies : nuances d'une tuile à l'autre et grandes zones plus sombres (mousses, salissures), calculées dans l'espace du monde
+// pour ne pas voir le motif se répéter
+function aged(m) {
+  m.customProgramCacheKey = () => 'tuile-vieillie';
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWPos;
+float th21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float tvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(th21(i), th21(i + vec2(1, 0)), f.x), mix(th21(i + vec2(0, 1)), th21(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ vec2 q = vWPos.xz; float big = tvn(q * 0.35) * 0.6 + tvn(q * 1.3) * 0.4;
+  float tile = th21(floor(vec2(q.x / 0.2, q.y / 0.35)) + floor(vWPos.y * 3.0));
+  diffuseColor.rgb *= mix(0.8, 1.07, big) * mix(0.88, 1.08, tile);
+  float moss = smoothstep(0.58, 0.82, tvn(q * 0.22 + 7.0) * 0.7 + tvn(q * 1.9) * 0.3);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.52, 0.42), moss * 0.7); }`);
+  };
 }
 function plainMat(color, rough = 0.85) {
   const k = 'plain|' + color + rough; if (mats.has(k)) return mats.get(k);
@@ -80,6 +100,16 @@ export function buildRoof(r, wallMat) {
   if (r.gutter !== false) for (const side of [-1, 1]) {
     const gt = new THREE.CylinderGeometry(0.06, 0.06, L - 2 * ovg + t, 12, 1, false, 0, Math.PI); gt.rotateZ(Math.PI / 2); gt.rotateX(Math.PI / 2);
     gt.translate(ac, y - ov * Math.tan(p) + 0.02, bc + side * (s + ov + 0.04)); g.add(mesh(gt, plainMat('#c9ccc8', 0.4)));
+    // descentes d'eau aux angles (côtés à pignon) : coude depuis la gouttière, puis tuyau le long du mur jusqu'au sol
+    const gy = y - ov * Math.tan(p) - 0.02, bg = side * (s + ov + 0.04), bw = side * (s + 0.06), half = (L - 2 * ovg + t) / 2;
+    for (const end of [0, 1]) {
+      if (!(r.gables || [true, true])[end]) continue;
+      const a = ac + (end ? 1 : -1) * (half - 0.12), dm = plainMat('#c9ccc8', 0.4), pieces = [];
+      const v = new THREE.CylinderGeometry(0.04, 0.04, gy - 0.35, 10); v.translate(a, (gy - 0.35) / 2 + 0.05, bc + bw); pieces.push(v);
+      const dx = bg - bw, len = Math.hypot(dx, 0.3), e = new THREE.CylinderGeometry(0.04, 0.04, len, 10);
+      e.rotateX(Math.atan2(dx, 0.3)); e.translate(a, gy - 0.15, bc + (bg + bw) / 2); pieces.push(e);
+      const o = merged(pieces, dm); if (o) g.add(o);
+    }
   }
   if (!alongX) g.rotation.y = Math.PI / 2;   // faîtage selon z : construit avec a = -z, b = x ; la rotation ramène (a, b) en (x = b, z = -a)
   return g;
