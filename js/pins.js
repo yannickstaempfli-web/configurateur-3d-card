@@ -25,7 +25,7 @@ export function initPins(container) {
   layer = container;
   R.frameHooks.push(update);
   on('state', refresh); on('select', refresh); on('live', refresh); on('present', refresh);
-  on('tool', refresh);
+  on('tool', refresh); on('roof', refresh);   // toit affiché : pastilles de lumière masquées (elles seraient posées sur les tuiles)
   onHass(() => { refresh(); });
   // barre de sélection (comme dans la carte plan-3d) : nom de la pastille choisie + suppression
   selbar = document.createElement('div'); selbar.id = 'selbar'; selbar.hidden = true;
@@ -137,7 +137,7 @@ function update() {
   for (const en of current) {
     const e = els.get(en.key); if (!e || en.scr) continue;
     const p = project(en.x, en.h, en.z);
-    e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; e.style.display = p.vis ? '' : 'none';
+    e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`; e.style.display = p.vis && !(settings.roof && en.kind === 'light') ? '' : 'none';
   }
 }
 
