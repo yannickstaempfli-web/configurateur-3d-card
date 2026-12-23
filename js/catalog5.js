@@ -69,4 +69,19 @@ export function registerMaison(reg) {
     K.box(w - 0.06, 0.34, 0.2, cu, 0, 0.61, -d / 2 + 0.13);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) K.box(0.05, 0.12, 0.05, teak, sx * (w / 2 - 0.03), 0.06, sz * (d / 2 - 0.03));
   }, { fin: null });
+
+  // ---------- portail coulissant : vantail à lames verticales dans un cadre alu, sur rail au sol ; il glisse vers +x (à droite vu de l'avant)
+  // sur toute sa largeur. Animation : 0 = fermé, 1 = ouvert (entité cover, binary_sensor ou interrupteur liée au meuble).
+  reg('portail_coulissant', 'Extérieur', 'Portail coulissant', 3.8, 0.08, 1.5, 1490, [['Portail', '#f4f4f2']], (g, p, K) => {
+    const { w, h } = p, alu = K.m(p.c1, { r: 0.45, m: 0.3 }), rail = K.m('#6d7075', { r: 0.5, m: 0.6 }), dark = K.m('#2a2c2f', { r: 0.6 });
+    K.box(w * 2, 0.03, 0.06, rail, w / 2, 0.015, 0);                       // rail au sol sur toute la course
+    const pv = K.piv(0, 0, 0);
+    const F = 0.06, Y0 = 0.06;                                              // cadre, garde au sol (galets)
+    K.box(w, F, F, alu, 0, Y0 + F / 2, 0, pv); K.box(w, F, F, alu, 0, h - F / 2, 0, pv);
+    for (const sx of [-1, 1]) K.box(F, h - Y0, F, alu, sx * (w / 2 - F / 2), Y0 + (h - Y0) / 2, 0, pv);
+    const n = Math.max(6, Math.round((w - 2 * F) / 0.12)), lw = (w - 2 * F) / n;
+    for (let i = 0; i < n; i++) K.box(lw - 0.012, h - Y0 - 2 * F, 0.025, alu, -w / 2 + F + (i + 0.5) * lw, Y0 + h / 2 - Y0 / 2, 0, pv);
+    for (const x of [-w / 2 + 0.3, w / 2 - 0.3]) K.box(0.1, 0.06, 0.05, dark, x, 0.04, 0, pv);   // galets
+    K.add(pv, { slide: [w - 0.1, 0, 0] });
+  }, { fin: null, anim: 'Ouvrir / fermer' });
 }
