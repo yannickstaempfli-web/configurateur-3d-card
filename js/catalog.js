@@ -659,7 +659,7 @@ function glowTexture() {
 const LUX = 4; // les intensités d'origine (three r147) sont à multiplier pour le rendu physique actuel
 // d'après la carte plan-3d : spot = projecteur à cône (sinon lumière ponctuelle), i = intensité, a = demi-angle, pen = pénombre, sh = ombres portées (pas de fuite de lumière à travers les murs) : toutes les sources en projettent
 const LP = {
-  spot: { spot: 1, i: 3, a: 0.62, pen: 0.8, size: 0.4, sh: 1 }, reglette: { spot: 1, i: 2.6, a: 1.15, pen: 1, size: 1.2, sh: 1 }, plafonnier: { spot: 0, i: 1.5, size: 0.9, sh: 1 },
+  spot: { spot: 1, i: 3, a: 0.62, pen: 0.8, size: 0.6, sh: 1 }, reglette: { spot: 1, i: 2.6, a: 1.15, pen: 1, size: 1.2, sh: 1 }, plafonnier: { spot: 0, i: 1.5, size: 0.9, sh: 1 },
   applique: { spot: 1, i: 1.8, a: 1.2, pen: 0.75, size: 0.9, sh: 1 }, projecteur: { spot: 1, i: 2.6, a: 0.7, pen: 0.6, size: 0.9, sh: 1 }, potelet: { spot: 0, i: 1, size: 0.7, sh: 1 },
   suspension: { spot: 0, i: 1.6, size: 0.9, sh: 1 },
   lampe: { spot: 0, i: 1.0, size: 0.8, sh: 1 }, lustre: { spot: 0, i: 1.8, size: 1.1, sh: 1 }, rail: { spot: 1, i: 2.8, a: 0.6, pen: 0.8, size: 0.7, sh: 1 },
@@ -717,7 +717,7 @@ const LFIELDS = [{ k: 'pw', l: 'Puissance', min: 0.3, max: 2.5, step: 0.05, def:
 const TFIELD = { k: 'tilt', l: 'Inclinaison', min: 0, max: 80, step: 1, def: 35, unit: '°' };
 const lx = { fin: null, lock: false, anim: 'Allumer / éteindre' };
 reg('plafonnier', 'Éclairage', 'Plafonnier', 0.28, 0.28, 0.03, 39, [], fixture('plafonnier'), { ...lx, elev: 2.26, fields: LFIELDS });
-reg('spot', 'Éclairage', 'Spot encastré', 0.12, 0.12, 0.02, 12, [], fixture('spot'), { ...lx, elev: 2.26, fields: LFIELDS });
+reg('spot', 'Éclairage', 'Spot encastré', 0.12, 0.12, 0.02, 12, [], fixture('spot'), { ...lx, elev: 2.26, fields: [...LFIELDS, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 36, unit: '°' }] });
 reg('reglette', 'Éclairage', 'Réglette LED', 1.2, 0.08, 0.04, 29, [], fixture('reglette'), { ...lx, elev: 2.24, fields: LFIELDS });
 reg('applique', 'Éclairage', 'Applique murale', 0.12, 0.12, 0.2, 35, [], fixture('applique'), { ...lx, elev: 1.9, fields: [...LFIELDS, TFIELD] });
 reg('projecteur', 'Éclairage', 'Projecteur', 0.14, 0.26, 0.14, 45, [], fixture('projecteur'), { ...lx, elev: 2.3, fields: [...LFIELDS, { ...TFIELD, def: 40 }, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 40, unit: '°' }] });
