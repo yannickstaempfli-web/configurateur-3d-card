@@ -701,14 +701,15 @@ function fixture(type) {
       K.cyl(0.004, 0.004, 0.6, K.black(), 0, 0.3, 0, null, 6);
       body = K.cyl(0.05, 0.22, 0.2, bm, 0, 0, 0, null, 28); lp = [0, -0.05, 0];
     }
-    const col = type === 'projecteur' ? '#eef2ff' : '#ffd9a0';   // projecteur extérieur : LED blanc froid
+    // couleur de la lumière : champ k (température en kelvins) s'il est donné, sinon blanc chaud (projecteur extérieur : blanc froid)
+    const col = p.k ? kelvin(p.k) : type === 'projecteur' ? '#eef2ff' : '#ffd9a0';
     const light = q.spot ? new THREE.SpotLight(col, 0, dist, p.ang ? Math.min(85, p.ang) * Math.PI / 180 : q.a, p.pen != null ? Math.max(0, Math.min(1, p.pen)) : q.pen, 1.5) : new THREE.PointLight(col, 0, dist, 2);
     if (q.sh) { light.castShadow = true; light.userData.sh = true; light.shadow.mapSize.set(SMALL ? 256 : 512, SMALL ? 256 : 512); light.shadow.bias = -0.004; light.shadow.normalBias = 0.02; light.shadow.camera.near = 0.05; }
     light.position.set(...lp); light.visible = false; g.add(light);
     if (q.spot) { light.target.position.set(...tg); g.add(light.target); }
-    const spm = new THREE.SpriteMaterial({ map: glowTexture(), color: type === 'projecteur' ? '#e6ecff' : '#ffc880', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+    const spm = new THREE.SpriteMaterial({ map: glowTexture(), color: p.k ? kelvin(p.k) : type === 'projecteur' ? '#e6ecff' : '#ffc880', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
     const sp = new THREE.Sprite(spm); sp.position.set(lp[0], lp[1], lp[2]); sp.scale.setScalar(type === 'reglette' ? p.w + 0.3 : q.size); sp.renderOrder = 5; sp.visible = false; g.add(sp);
-    K.add(body, { glow: { mat: bm, color: '#ffe3b0', int: 2.2 } });
+    K.add(body, { glow: { mat: bm, color: p.k ? kelvin(p.k) : '#ffe3b0', int: 2.2 } });
     K.add(body, { light: { light, int: q.i * pw * LUX } });
     K.add(sp, { fade: { mat: spm, max: 0.9 } });
   };
@@ -717,7 +718,14 @@ const LFIELDS = [{ k: 'pw', l: 'Puissance', min: 0.3, max: 2.5, step: 0.05, def:
 const TFIELD = { k: 'tilt', l: 'Inclinaison', min: 0, max: 80, step: 1, def: 35, unit: '°' };
 const lx = { fin: null, lock: false, anim: 'Allumer / éteindre' };
 reg('plafonnier', 'Éclairage', 'Plafonnier', 0.28, 0.28, 0.03, 39, [], fixture('plafonnier'), { ...lx, elev: 2.26, fields: LFIELDS });
-reg('spot', 'Éclairage', 'Spot encastré', 0.12, 0.12, 0.02, 12, [], fixture('spot'), { ...lx, elev: 2.26, fields: [...LFIELDS, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 36, unit: '°' }] });
+// teinte perçue d'une LED selon sa température de couleur (l'œil s'adapte : 4000 K paraît blanc neutre, 2700 K jaune, 6500 K bleuté)
+const KT = [[2200, [255, 184, 110]], [2700, [255, 205, 145]], [3000, [255, 214, 165]], [3500, [255, 228, 194]], [4000, [255, 240, 220]], [5000, [255, 252, 246]], [6500, [232, 240, 255]]];
+function kelvin(k) {
+  k = Math.max(2200, Math.min(6500, +k || 3000)); let i = 0; while (i < KT.length - 2 && k > KT[i + 1][0]) i++;
+  const [k0, c0] = KT[i], [k1, c1] = KT[i + 1], t = (k - k0) / (k1 - k0);
+  return '#' + c0.map((v, j) => Math.round(v + (c1[j] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+reg('spot', 'Éclairage', 'Spot encastré', 0.12, 0.12, 0.02, 12, [], fixture('spot'), { ...lx, elev: 2.26, fields: [...LFIELDS, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 36, unit: '°' }, { k: 'k', l: 'Température de couleur', min: 2200, max: 6500, step: 100, def: 3000, unit: 'K' }] });
 reg('reglette', 'Éclairage', 'Réglette LED', 1.2, 0.08, 0.04, 29, [], fixture('reglette'), { ...lx, elev: 2.24, fields: LFIELDS });
 reg('applique', 'Éclairage', 'Applique murale', 0.12, 0.12, 0.2, 35, [], fixture('applique'), { ...lx, elev: 1.9, fields: [...LFIELDS, TFIELD] });
 reg('projecteur', 'Éclairage', 'Projecteur', 0.14, 0.26, 0.14, 45, [], fixture('projecteur'), { ...lx, elev: 2.3, fields: [...LFIELDS, { ...TFIELD, def: 40 }, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 40, unit: '°' }] });
