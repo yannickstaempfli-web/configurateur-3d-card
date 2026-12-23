@@ -66,7 +66,8 @@ readonly: true
 centered: true
 ```
 
-* **Réglages de départ de la vue maison** : options YAML facultatives appliquées à chaque ouverture, quel que soit l'appareil — `free: true` (3D libre), `roof: true` (toit), `hd: true`, `walls: hauts` ou `coupes`, `mode: auto`, `jour` ou `soir`. Le bouton « Publier » ne touche qu'au plan : ces options restent en place.
+* **Réglages de départ de la vue maison** : options YAML facultatives appliquées à chaque ouverture, quel que soit l'appareil — `free: true` (3D libre), `roof: true` (toit), `hd: true`, `walls: hauts` ou `coupes`, `mode: auto`, `jour` ou `soir`. Le bouton « Publier » ne touche qu'au plan : ces options restent en place. Avec `free: true`, `az` (côté d'où l'on regarde, en degrés) et `pol` (inclinaison depuis la verticale, en degrés) fixent l'angle de départ.
+* **Météo en direct** : en mode « Auto », la vue maison suit l'entité `weather.*` de Home Assistant (la première trouvée, ou `weather: weather.xxx` dans le YAML ; `weather: false` pour désactiver) — ciel couvert et soleil voilé, brouillard, pluie, neige, éclairs d'orage. Les boutons Jour / Soir montrent un temps idéal.
 
 ```yaml
 type: custom:configurateur-3d-card

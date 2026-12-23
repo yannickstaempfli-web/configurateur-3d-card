@@ -7,7 +7,7 @@
 //   plan: { … }
 //   height: 85vh                                  # optionnel ; par défaut la vue publiée s'ajuste à la maison (sans dépasser l'écran)
 //   réglages de départ de la vue publiée (facultatifs) : free: true (3D libre), roof: true (toit), hd: true, centered: true,
-//   walls: hauts | coupes, mode: auto | jour | soir
+//   walls: hauts | coupes, mode: auto | jour | soir, az / pol (angle de départ en degrés avec free), weather: weather.xxx | false
 // modèles 3D des meubles (100 % local), par ordre de préférence :
 //   1. assets_url (YAML) : dossier choisi (assets_url: false pour désactiver les modèles ; assets_flat: true si les fichiers sont à plat) ;
 //   2. les fichiers déposés par HACS à côté de ce fichier (pièces jointes de la release, à plat : models__canape2.glb) ;

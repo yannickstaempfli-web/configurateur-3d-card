@@ -7,6 +7,7 @@ import { initPresent, applyLocalRot } from './present.js';
 import { connectAuto, onHass, loadUser, saveUser, setWatcher } from './ha.js';
 
 import { preloadTextures } from './textures.js';
+import { initMeteo, weatherEntity } from './meteo.js';
 const $ = (s) => document.querySelector(s);
 await preloadTextures();   // textures procédurales déjà calculées lors d'une visite précédente (cache IndexedDB)
 initScene($('#view'));
@@ -49,6 +50,7 @@ if (settings.readonly) {
   if (CFG.plan) { try { load(CFG.plan); applyLocalRot(); } catch (e) { /* plan illisible */ } }
   else { const b = $('#boot'); b.textContent = 'Aucun plan publié : ouvre le configurateur, puis clique sur « Publier ».'; b.dataset.keep = '1'; }
 } else if (!had) loadSample();
+initMeteo(CFG.weather);
 if (settings.readonly) { setPresent(true); startOptions(); }
 // réglages de départ de la vue publiée, donnés dans le YAML de la carte : free (3D libre), roof (toit), hd, walls ('hauts' | 'coupes'), mode ('auto' | 'jour' | 'soir') ;
 // centered est lu plus haut. Une option absente laisse le comportement habituel (dernier choix mémorisé pour HD et Centrée).
@@ -61,7 +63,9 @@ function startOptions() {
     // 3D libre dès l'ouverture : vue plongeante en perspective qui cadre le terrain (au lieu de la vue de dessus du mode maison)
     const xs = S.walls.flatMap((w) => [w.x1, w.x2]), zs = S.walls.flatMap((w) => [w.z1, w.z2]);
     if (xs.length) { const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); V.tx = (x0 + x1) / 2; V.tz = (z0 + z1) / 2; const e = Math.max(x1 - x0, z1 - z0); V.dist = Math.max(12, 1.15 * e); V.size = Math.max(5, 0.38 * e); }   // size : caméra orthographique, dist : perspective
-    V.pol = 1.0; setFree(true);
+    V.pol = CFG.pol != null && isFinite(+CFG.pol) ? (+CFG.pol * Math.PI) / 180 : 1.0;   // pol : inclinaison en degrés depuis la verticale
+    if (CFG.az != null && isFinite(+CFG.az)) V.az = (+CFG.az * Math.PI) / 180;            // az : côté d'où l'on regarde, en degrés (0 = façade z = max du plan)
+    setFree(true);
   } else if (CFG.free != null) setFree(false);
   const m = { auto: null, jour: 'day', day: 'day', soir: 'night', nuit: 'night', night: 'night' }[String(CFG.mode || '').toLowerCase()];
   setForce(m !== undefined ? m : settings.sun.force);   // rafraîchit aussi la barre de boutons
@@ -72,7 +76,7 @@ if (!settings.readonly) on('persist', (j) => saveUser(j));
 
 // entités surveillées : l'interface n'est prévenue que si l'une d'elles change (voir ha.setHass)
 setWatcher(() => {
-  const ids = new Set(['sun.sun']);
+  const ids = new Set(['sun.sun']); const we = weatherEntity(); if (we) ids.add(we);
   S.openings.forEach((o) => { for (const k of ['ent', 'ent2', 'shutEnt']) if (o[k]) ids.add(o[k]); });
   S.items.forEach((i) => { const e = entOfItem(i); if (e) ids.add(e); if (i.visEnt) ids.add(i.visEnt); });
   S.markers.forEach((m) => { if (m.ent) ids.add(m.ent); });

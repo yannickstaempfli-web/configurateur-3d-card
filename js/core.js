@@ -182,9 +182,17 @@ export function setupCam() {
     c.position.set(V.tx + V.dist * Math.sin(V.pol) * Math.sin(V.az), V.dist * Math.cos(V.pol), V.tz + V.dist * Math.sin(V.pol) * Math.cos(V.az));
     c.up.set(0, 1, 0); c.lookAt(V.tx, 0, V.tz); c.updateProjectionMatrix(); c.updateMatrixWorld(); R.cam = c;
   }
-  if (R.fog) { const d = R.cam.position.distanceTo(new THREE.Vector3(V.tx, 0, V.tz)); R.fog.near = d + 20; R.fog.far = d + 145; }   // brume comptée depuis la maison (la caméra orthographique est placée à 100 m)
+  applyFog();
   updateCutaway(); invalidate(false);
 }
+// brume comptée depuis la maison (la caméra orthographique est placée à 100 m) ; brouillard météo : la maison se voile, le terrain au-delà disparaît
+export function applyFog() {
+  if (!R.fog || !R.cam) return;
+  const d = R.cam.position.distanceTo(new THREE.Vector3(V.tx, 0, V.tz)), f = (R.weather && R.weather.fog) || 0;
+  R.fog.near = d + 20 - 34 * f; R.fog.far = d + 145 - 118 * f;
+}
+// météo en direct (js/meteo.js) : { c: couverture nuageuse 0..1, fog: brouillard 0..1, … }
+export function setWeather(w) { R.weather = w; syncRoof(); applySun(); }
 export function setView(v) { settings.view = v; if (R.sun) R.sun.castShadow = v === '3d'; topMat.color.set(v === '2d' ? '#46505a' : '#d9d4cb'); syncRoof(); setupCam(); emit('view'); invalidate(); }
 export function frameAll() {
   if (settings.present && !settings.free) { fitView(); return; }
@@ -458,7 +466,8 @@ export const hasRoof = () => !!(S.meta && S.meta.roofs && S.meta.roofs.length);
 export function syncRoof() {
   const on = settings.roof && settings.view === '3d' && hasRoof();
   root.roof.visible = on;
-  R.scene.fog = on && settings.present ? (R.fog || (R.fog = new THREE.Fog('#dfe7ee', 45, 170))) : null;   // brume au loin : l'horizon se fond dans le ciel
+  R.scene.fog = settings.present && (on || (R.weather && R.weather.fog)) ? (R.fog || (R.fog = new THREE.Fog('#dfe7ee', 45, 170))) : null;   // brume au loin (l'horizon se fond dans le ciel), ou brouillard de la météo
+  applyFog();
   if (R.sky) { R.sky.visible = on && settings.present; const b = structBounds(); if (b) R.sky.position.set((b.minx + b.maxx) / 2, 0, (b.minz + b.maxz) / 2); }
   if (!settings.present && R.ground.material.map) { R.ground.material.map = null; R.ground.material.needsUpdate = true; }
   if (settings.present) { R.ground.visible = on; R.ground.position.y = on ? -0.02 : plotRect() ? -0.47 : 0; R.ground.material.map = on ? outerGrass() : null; R.ground.material.needsUpdate = true; }
@@ -838,11 +847,22 @@ export function applySun() {
   if (R.sky) R.sky.material.color.copy(cA.set('#1a2436')).lerp(cB.set('#ffffff'), L.t).lerp(cB.setRGB(1, 0.75, 0.6), 0.3 * L.tw);
   if (R.scene.background && R.scene.background.isColor) R.scene.background.copy(cA.set('#0b1220')).lerp(cB.set('#dde6ee'), L.t).lerp(cB.setRGB(1, 0.62, 0.42), 0.25 * L.tw);
   R.ground.material.color.copy(cA.set('#1b232c')).lerp(cB.set(settings.present && settings.roof ? '#7f9a5c' : '#e7ecef'), L.t);
+  if (settings.present && !sm.force && R.weather) weatherTint(R.weather, L);
   R.grid.material.opacity = 0.12 + 0.78 * L.t; R.sunInfo = { el: p.el, az: p.az, night: L.t < 0.35, t: L.t };
   setLightGain(1.35 - 0.35 * L.t);                                              // les luminaires éclairent un peu plus la nuit
   updateLight(); invalidate(); emit('sun');
 }
 const cl01 = (x) => Math.max(0, Math.min(1, x));
+// ciel couvert, pluie, brouillard : soleil voilé (ombres presque effacées), lumière diffuse plus blanche, ciel et brume gris
+function weatherTint(w, L) {
+  const c = Math.max(w.c || 0, w.fog || 0); if (!c) return;
+  R.sun.intensity *= 1 - 0.85 * c;
+  R.hemi.intensity *= 1 + 0.3 * c * L.t; R.hemi.color.lerp(cB.set('#e6eaee'), 0.6 * c);
+  const grey = cB.set(w.fog ? '#c3c8cc' : '#9ea5ac').multiplyScalar(0.18 + 0.82 * L.t);
+  if (R.sky) R.sky.material.color.lerp(grey, 0.85 * c);
+  if (R.fog) R.fog.color.lerp(grey, 0.9 * c);
+  R.renderer.toneMappingExposure *= 1 - 0.1 * c;
+}
 function setLightGain(k) { if (LG.k === k) return; LG.k = k; for (const a of anims.values()) applyParts(a.parts, a.cur); }
 let sunTimer = 0;
 export function setSun(patch) {
