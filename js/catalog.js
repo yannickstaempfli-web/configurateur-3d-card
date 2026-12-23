@@ -701,12 +701,12 @@ function fixture(type) {
       K.cyl(0.004, 0.004, 0.6, K.black(), 0, 0.3, 0, null, 6);
       body = K.cyl(0.05, 0.22, 0.2, bm, 0, 0, 0, null, 28); lp = [0, -0.05, 0];
     }
-    const col = '#ffd9a0';
+    const col = type === 'projecteur' ? '#eef2ff' : '#ffd9a0';   // projecteur extérieur : LED blanc froid
     const light = q.spot ? new THREE.SpotLight(col, 0, dist, q.a, q.pen, 1.5) : new THREE.PointLight(col, 0, dist, 2);
     if (q.sh) { light.castShadow = true; light.userData.sh = true; light.shadow.mapSize.set(SMALL ? 256 : 512, SMALL ? 256 : 512); light.shadow.bias = -0.004; light.shadow.normalBias = 0.02; light.shadow.camera.near = 0.05; }
     light.position.set(...lp); light.visible = false; g.add(light);
     if (q.spot) { light.target.position.set(...tg); g.add(light.target); }
-    const spm = new THREE.SpriteMaterial({ map: glowTexture(), color: '#ffc880', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
+    const spm = new THREE.SpriteMaterial({ map: glowTexture(), color: type === 'projecteur' ? '#e6ecff' : '#ffc880', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
     const sp = new THREE.Sprite(spm); sp.position.set(lp[0], lp[1], lp[2]); sp.scale.setScalar(type === 'reglette' ? p.w + 0.3 : q.size); sp.renderOrder = 5; sp.visible = false; g.add(sp);
     K.add(body, { glow: { mat: bm, color: '#ffe3b0', int: 2.2 } });
     K.add(body, { light: { light, int: q.i * pw * LUX } });
