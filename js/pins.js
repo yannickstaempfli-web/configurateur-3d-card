@@ -54,7 +54,7 @@ function label(en) {
 // tout ce qui se pose sur la scène : pastilles, groupes de lumières, volets
 function entries() {
   const out = [];
-  for (const m of S.markers) out.push({ key: 'm' + m.id, kind: 'marker', ref: m, x: m.x, z: m.z, h: m.h ?? 2, ent: m.ent, ic: m.ic, title: m.title, mode: m.action || 'auto', scr: m.scr });
+  for (const m of S.markers) out.push({ key: 'm' + m.id, kind: 'marker', ref: m, x: m.x, z: m.z, h: m.h ?? 2, ent: m.ent, ic: m.ic, title: m.title, mode: m.action || 'auto', scr: m.scr, tap: (m.tap || '').trim() });
   for (const l of S.lights) if (!l.hide && (l.ent || !viewOnly())) out.push({ key: 'l' + l.id, kind: 'light', ref: l, x: l.x, z: l.z, h: l.h ?? 2, ent: l.ent, ic: l.ic || 'mdi:ceiling-light', title: l.name, mode: 'toggle' });
   if (settings.live || settings.present) {
     for (const o of S.openings) {
@@ -138,11 +138,13 @@ export function refresh() {
     }
     const lab = label(en), isAlarm = d === 'alarm_control_panel';
     let ic = en.ic || 'mdi:gesture-tap';
+    if (ic === 'mdi:gate' && st && (st.state === 'on' || st.state === 'open' || st.state === 'opening')) ic = 'mdi:gate-open';
+    else if (ic === 'mdi:garage' && st && (st.state === 'open' || st.state === 'opening')) ic = 'mdi:garage-open';
     if (isAlarm) { const as = st ? st.state : ''; ic = as.startsWith('armed') ? 'mdi:shield-lock' : ALARM_ICON[as] || 'mdi:shield-home'; }
     if (e.dataset.ic !== ic) { e.dataset.ic = ic; e.querySelector('.g').innerHTML = hasIcon(ic) ? svg(ic) : svg('mdi:cog'); }
     e.querySelector('.t').textContent = lab || '';
     e.classList.toggle('val', !!lab);
-    e.classList.toggle('on', !isAlarm && !!st && (st.state === 'on' || (d === 'light' && lv > 0)) && d !== 'sensor' && d !== 'climate');
+    e.classList.toggle('on', !isAlarm && !!st && (st.state === 'on' || (d === 'cover' && (st.state === 'open' || st.state === 'opening')) || (d === 'light' && lv > 0)) && d !== 'sensor' && d !== 'climate');
     e.classList.toggle('arm', isAlarm && !!st && st.state.startsWith('armed')); e.classList.toggle('trig', isAlarm && !!st && st.state === 'triggered');
     e.classList.toggle('off', !st && !!en.ent && hasHA());
     e.classList.toggle('sel', sel.kind === en.kind && sel.id === en.ref.id);
@@ -165,6 +167,7 @@ function update() {
 
 // action d'une pastille : bascule (lumière, prise, volet…) ou fiche détaillée (caméra, capteur…)
 export function act(en) {
+  if (en && en.tap) { toggle(en.tap); toast((en.title || 'Commande') + ' : commande envoyée'); return; }   // commande distincte de l'entité affichée (ex. impulsion du portail)
   if (!en || !en.ent) return;
   if (en.mode === 'toggle' || (en.mode === 'auto' && isToggleable(en.ent))) toggle(en.ent); else moreInfo(en.ent);
 }

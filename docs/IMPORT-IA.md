@@ -99,7 +99,7 @@ Pour un plan de travail : `"plan": "strat"` (valeurs : `strat`, `bois`, `pierre`
 **Lumières** : un groupe dans `lights` (`{ "id": 52, "name": "Lumière séjour", "ent": "", "ic": "mdi:ceiling-light", "x": 3.2, "z": 3.5, "h": 2 }`), et ses points lumineux dans `items`
 avec `"model": "spot"` (ou `plafonnier`, `suspension`, `applique`…), `"grp": 52` (id du groupe) et `"elev": 2.26`.
 
-**Pastilles / capteurs** (`markers`) : `{ "id": 62, "x": 8.0, "z": 0.1, "ic": "mdi:window-closed-variant", "h": 2, "title": "Fenêtre chambre", "action": "auto", "ent": "" }`.
+**Pastilles / capteurs** (`markers`) : `{ "id": 62, "x": 8.0, "z": 0.1, "ic": "mdi:window-closed-variant", "h": 2, "title": "Fenêtre chambre", "action": "auto", "ent": "" }`. Champ facultatif `tap` : entité lancée au clic (script, bouton…) à la place de `ent`, qui sert alors seulement à afficher l'état (ex. `ent` = capteur d'ouverture du portail, `tap` = script d'impulsion de la motorisation).
 
 ### Méta
 `"meta": { "rot": 0, "v": 2, "plot": true }` : `rot` = orientation réelle du nord (degrés, 0 si inconnu), `plot: true` ajoute le terrain autour de la maison.

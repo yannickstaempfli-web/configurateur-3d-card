@@ -669,6 +669,7 @@ export function renderProps() {
     n.append(fEntity('Entité Home Assistant', e, 'ent', null, ch), fText('Titre', e, 'title', ch, 'ex. Caméra portail'));
     n.append(fSelect('Icône', e, 'ic', iconList(), ch), fRange('Hauteur d\'affichage', e, 'h', 0, 4, 0.1, ch));
     n.append(fSelect('Action au clic', e, 'action', [['auto', 'Automatique'], ['toggle', 'Allumer / éteindre'], ['info', 'Ouvrir la fiche']], ch));
+    n.append(fEntity('Commande au clic (facultatif : script, bouton… lancé à la place de l\'entité, qui sert alors seulement à afficher l\'état)', e, 'tap', ['script', 'button', 'switch', 'cover', 'scene', 'input_button'], ch));
     n.append(fCheck('Fixer à l\'écran (coin en bas à droite, comme l\'alarme)', e, 'scr', (f) => { ch(f); }));
     if (e.ent) {   // liaison depuis le bouton (comme dans la carte plan-3d) : écrit dans l'ouvrant ou le groupe de lumières choisi
       const labs = openingLabels(), dom = e.ent.split('.')[0], op = S.openings.find((o) => o.ent === e.ent || o.ent2 === e.ent);

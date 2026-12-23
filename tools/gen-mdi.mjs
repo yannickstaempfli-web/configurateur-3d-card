@@ -3,7 +3,7 @@
 import * as MDI from '@mdi/js';
 import { writeFileSync } from 'node:fs';
 const NAMES = `lightbulb lightbulb-on lightbulb-off ceiling-light wall-sconce-flat post-lamp spotlight-beam floor-lamp lightbulb-fluorescent-tube lightbulb-spot lamps
-cctv doorbell-video video webcam camera motion-sensor door door-open window-open-variant window-closed-variant garage garage-open gate shower stairs grill thermometer
+cctv doorbell-video video webcam camera motion-sensor door door-open window-open-variant window-closed-variant garage garage-open gate gate-open shower stairs grill thermometer
 power fan blinds blinds-open cog water-pump gesture-tap theme-light-dark white-balance-sunny weather-night rotate-3d-variant arrow-up arrow-down stop
 shield-home shield-lock shield-off-outline bell-ring bell car car-estate home lock lock-open-variant radiator fire water sprinkler flower television sofa bed fridge washing-machine
 air-conditioner robot-vacuum solar-power ev-station speaker account eye wall window-shutter mailbox balcony tent pool bathtub toilet kettle microwave stove coffee desk
