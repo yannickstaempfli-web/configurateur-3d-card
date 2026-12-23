@@ -20,6 +20,47 @@ export function registerMaison(reg) {
     B(8.6, 8.95, 8.85, 9.95, 0, 1.02, body); B(8.57, 8.92, 8.88, 9.95, 1.02, 1.1, stone);
   }, { fin: null, lock: false });
 
+  // ---------- barbecue adossé à un pignon : foyer voûté en briques sur un socle enduit (niche à bois en arc dessous), conduit de cheminée
+  // qui monte au-dessus du toit, abri à bois couvert de tuiles canal. Dos (-z) contre le mur ; de gauche à droite : barbecue, conduit, abri.
+  reg('bbq_brique', 'Extérieur', 'Barbecue maçonné adossé (foyer voûté, conduit, abri à bois)', 2.7, 0.75, 5.0, 1890, [['Enduit', '#e6d9bf'], ['Brique', '#c98d5a']], (g, p, K) => {
+    const sx = p.w / 2.7, sy = p.h / 5.0, sz = p.d / 0.75, Bk = -0.375, F = 0.375;
+    const crepi = K.m(p.c1, { r: 1, map: 'crepi' }), brick = K.m(p.c2, { r: 0.95, map: 'brique' }), dark = K.m('#2b2420', { r: 1 }),
+      soot = K.m('#3a302a', { r: 1, map: 'brique' }), tile = K.m('#b8653e', { r: 0.75 }), tile2 = K.m('#a9573a', { r: 0.8 });
+    // pavé (x0..x1, y0..y1, z0..z1) en cotes nominales, mis à l'échelle de l'objet
+    const B = (x0, x1, y0, y1, z0, z1, mt) => K.box((x1 - x0) * sx, (y1 - y0) * sy, (z1 - z0) * sz, mt, (x0 + x1) / 2 * sx, (y0 + y1) / 2 * sy, (z0 + z1) / 2 * sz);
+    // forme dessinée dans le plan x-y, extrudée de z0 à z1
+    const E = (shape, z0, z1, mt) => { const ge = new THREE.ExtrudeGeometry(shape, { depth: z1 - z0, bevelEnabled: false, curveSegments: 20 }); ge.translate(0, 0, z0); ge.scale(sx, sy, sz); const o = new THREE.Mesh(ge, mt); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    // remplissage au-dessus d'un arc : rectangle (cx ± r, ys → yt) moins le demi-cercle de rayon r
+    const archFill = (cx, r, ys, yt) => { const s = new THREE.Shape(); s.moveTo(cx - r, ys); s.lineTo(cx - r, yt); s.lineTo(cx + r, yt); s.lineTo(cx + r, ys); s.absarc(cx, ys, r, 0, Math.PI, false); return s; };
+    const L = -1.35, R = -0.30, cx = (L + R) / 2, zb = F - 0.5;   // barbecue : 1,05 m de large, niches profondes de 50 cm
+    B(L, R, 0, 1.95, Bk, zb, crepi);                                    // fond plein
+    B(L, R, 0, 0.12, zb, F, crepi);                                     // soubassement
+    const rn = 0.31, yn = 0.38;                                         // niche à bois en arc
+    B(L, cx - rn, 0.12, 0.78, zb, F, crepi); B(cx + rn, R, 0.12, 0.78, zb, F, crepi); E(archFill(cx, rn, yn, 0.78), zb, F, crepi);
+    B(L - 0.06, R + 0.06, 0.78, 0.86, Bk, F + 0.08, brick);             // tablette en briques
+    const rf = 0.28, yf = 1.12;                                         // foyer voûté
+    B(L, cx - rf, 0.86, 1.55, zb, F, crepi); B(cx + rf, R, 0.86, 1.55, zb, F, crepi); E(archFill(cx, rf, yf, 1.55), zb, F, crepi);
+    B(cx - rf, cx + rf, 0.86, 1.40, zb, zb + 0.01, soot);               // fond du foyer noirci
+    B(cx - rf, cx + rf, 0.86, 0.87, zb, F, dark);                       // sole
+    const ring = new THREE.Shape(); ring.moveTo(cx + rf + 0.12, yf); ring.absarc(cx, yf, rf + 0.12, 0, Math.PI, false); ring.lineTo(cx - rf, yf); ring.absarc(cx, yf, rf, Math.PI, 0, true); ring.closePath();
+    E(ring, F, F + 0.05, brick);                                        // arc de briques en saillie
+    B(cx - rf - 0.12, cx - rf, 0.86, yf, F, F + 0.05, brick); B(cx + rf, cx + rf + 0.12, 0.86, yf, F, F + 0.05, brick);   // jambages
+    B(L, R, 1.55, 1.95, zb, F, crepi);                                  // corps au-dessus du foyer
+    const wedge = new THREE.Shape(); wedge.moveTo(L, 1.95); wedge.lineTo(R + 0.001, 1.95); wedge.lineTo(R + 0.001, 3.0); wedge.closePath();
+    E(wedge, Bk, F - 0.06, crepi);                                      // hotte qui rejoint le conduit en biais
+    // conduit de cheminée (s'évase vers le bas comme sur la maison) et son chapeau
+    B(-0.30, 0.40, 0, 5.0 - 0.1, Bk, 0.225, crepi);
+    const flare = new THREE.Shape(); flare.moveTo(0.40, 0); flare.lineTo(0.62, 0); flare.lineTo(0.40, 2.6); flare.closePath(); E(flare, Bk, 0.225, crepi);
+    B(-0.36, 0.46, 4.9, 4.98, Bk - 0.02, 0.285, crepi);
+    for (const x of [-0.17, 0.27]) B(x - 0.08, x + 0.08, 4.98, 5.0, Bk + 0.12, 0.13, dark);
+    // abri à bois : fond enduit, pilier maçonné, toit de tuiles canal légèrement incliné vers l'avant
+    B(0.62, 1.05, 0, 1.30, Bk, Bk + 0.03, crepi);
+    B(1.05, 1.35, 0, 1.30, Bk, F, crepi);
+    const roof = K.piv(0.89 * sx, 1.33 * sy, 0.01 * sz); roof.rotation.x = 0.12;
+    K.box(1.02 * sx, 0.04 * sy, (F - Bk + 0.14) * sz, tile2, 0, 0, 0, roof);
+    for (let x = -0.46, i = 0; x <= 0.47; x += 0.115, i++) { const c = K.cyl(0.05 * sx, 0.05 * sx, (F - Bk + 0.16) * sz, i % 2 ? tile2 : tile, x * sx, 0.04 * sy, 0, roof, 10); c.rotation.x = Math.PI / 2; c.scale.z = 0.55; }
+  }, { fin: null, lock: false });
+
   // ---------- banquette de jardin : cadre teck, assise et dossier en coussins. Dossier côté -z ----------
   reg('banquette_jardin', 'Extérieur', 'Banquette de jardin en teck', 2.0, 0.75, 0.78, 590, [['Teck', '#9c6a3a'], ['Coussins', '#b3b6b9']], (g, p, K) => {
     const { w, d } = p, teak = K.m(p.c1, { r: 0.7, map: 'bois' }), cu = K.m(p.c2, { r: 0.95 });
