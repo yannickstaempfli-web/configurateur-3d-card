@@ -320,7 +320,14 @@ export function surfMat(texKey, color, rough = 0.9) {
   }
   return matCache.get(k);
 }
-const topMat = (() => { const m = new THREE.MeshStandardMaterial({ color: '#d9d4cb', roughness: 0.9 }); m.userData.shared = true; return m; })();
+// murs : les deux faces comptent dans les ombres (sinon c'est la face opposée à la lampe qui fait écran, et la lumière d'une pièce
+// filtre au pied des cloisons, sur le sol et les plinthes de la pièce voisine)
+function wallMat(texKey, color) {
+  const k = 'mur|' + texKey + '|' + color;
+  if (!matCache.has(k)) { const m = surfMat(texKey, color).clone(); m.shadowSide = THREE.DoubleSide; m.userData.shared = true; matCache.set(k, m); }
+  return matCache.get(k);
+}
+const topMat = (() => { const m = new THREE.MeshStandardMaterial({ color: '#d9d4cb', roughness: 0.9 }); m.shadowSide = THREE.DoubleSide; m.userData.shared = true; return m; })();
 
 // ---------------------------------------------------------------------------------------------
 // rendu des entités
@@ -384,7 +391,7 @@ export function renderWalls() {
     });
     const ea = extension(w, false), eb = extension(w, true);
     const geo = (wallsCut && w.h > CUT_H && cutWallGeometry(L, CUT_H, w.t, holes, ea, eb, fa.tex, fb.tex)) || wallGeometry(L, w.h, w.t, holes, ea, eb, fa.tex, fb.tex);
-    const mesh = new THREE.Mesh(geo, [surfMat(fa.tex, w.fa.c), surfMat(fb.tex, w.fb.c), topMat]);
+    const mesh = new THREE.Mesh(geo, [wallMat(fa.tex, w.fa.c), wallMat(fb.tex, w.fb.c), topMat]);
     mesh.castShadow = mesh.receiveShadow = true;
     const g = new THREE.Group(); g.position.set(w.x1, 0, w.z1); g.rotation.y = -ang; g.add(mesh);
     g.userData.wall = w.id; g.userData.mesh = mesh; tagRef(g, 'wall', w.id);
