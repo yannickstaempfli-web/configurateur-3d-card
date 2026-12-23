@@ -420,7 +420,7 @@ Placer les modules bord à bord contre le mur (`rot` : face avant vers la pièce
 * `spot` — Spot encastré — 0.12×0.12×0.02 — elev 2.26
 * `reglette` — Réglette LED — 1.2×0.08×0.04 — elev 2.24
 * `applique` — Applique murale — 0.12×0.12×0.2 — elev 1.9
-* `projecteur` — Projecteur — 0.14×0.26×0.14 — elev 2.3
+* `projecteur` — Projecteur (LED blanc froid ; champs `tilt` inclinaison en °, défaut 40, et `ang` demi-ouverture du faisceau en °, défaut 40) — 0.14×0.26×0.14 — elev 2.3
 * `potelet` — Potelet extérieur — 0.14×0.14×0.62
 * `suspension` — Suspension — 0.44×0.44×0.2 — elev 1.85 — couleurs : Abat-jour
 * `lampe_poser` — Lampe à poser — 0.25×0.25×0.45 — couleurs : Abat-jour

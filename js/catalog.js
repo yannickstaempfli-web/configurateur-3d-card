@@ -702,7 +702,7 @@ function fixture(type) {
       body = K.cyl(0.05, 0.22, 0.2, bm, 0, 0, 0, null, 28); lp = [0, -0.05, 0];
     }
     const col = type === 'projecteur' ? '#eef2ff' : '#ffd9a0';   // projecteur extérieur : LED blanc froid
-    const light = q.spot ? new THREE.SpotLight(col, 0, dist, q.a, q.pen, 1.5) : new THREE.PointLight(col, 0, dist, 2);
+    const light = q.spot ? new THREE.SpotLight(col, 0, dist, p.ang ? Math.min(85, p.ang) * Math.PI / 180 : q.a, q.pen, 1.5) : new THREE.PointLight(col, 0, dist, 2);
     if (q.sh) { light.castShadow = true; light.userData.sh = true; light.shadow.mapSize.set(SMALL ? 256 : 512, SMALL ? 256 : 512); light.shadow.bias = -0.004; light.shadow.normalBias = 0.02; light.shadow.camera.near = 0.05; }
     light.position.set(...lp); light.visible = false; g.add(light);
     if (q.spot) { light.target.position.set(...tg); g.add(light.target); }
@@ -720,7 +720,7 @@ reg('plafonnier', 'Éclairage', 'Plafonnier', 0.28, 0.28, 0.03, 39, [], fixture(
 reg('spot', 'Éclairage', 'Spot encastré', 0.12, 0.12, 0.02, 12, [], fixture('spot'), { ...lx, elev: 2.26, fields: LFIELDS });
 reg('reglette', 'Éclairage', 'Réglette LED', 1.2, 0.08, 0.04, 29, [], fixture('reglette'), { ...lx, elev: 2.24, fields: LFIELDS });
 reg('applique', 'Éclairage', 'Applique murale', 0.12, 0.12, 0.2, 35, [], fixture('applique'), { ...lx, elev: 1.9, fields: [...LFIELDS, TFIELD] });
-reg('projecteur', 'Éclairage', 'Projecteur', 0.14, 0.26, 0.14, 45, [], fixture('projecteur'), { ...lx, elev: 2.3, fields: [...LFIELDS, { ...TFIELD, def: 40 }] });
+reg('projecteur', 'Éclairage', 'Projecteur', 0.14, 0.26, 0.14, 45, [], fixture('projecteur'), { ...lx, elev: 2.3, fields: [...LFIELDS, { ...TFIELD, def: 40 }, { k: 'ang', l: 'Ouverture du faisceau', min: 20, max: 85, step: 1, def: 40, unit: '°' }] });
 reg('potelet', 'Éclairage', 'Potelet extérieur', 0.14, 0.14, 0.62, 59, [], fixture('potelet'), { ...lx, fields: LFIELDS });
 reg('suspension', 'Éclairage', 'Suspension', 0.44, 0.44, 0.2, 59, [['Abat-jour', '#f1ead8']], fixture('suspension'), { ...lx, elev: 1.85, fields: LFIELDS });
 
